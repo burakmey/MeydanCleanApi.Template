@@ -21,7 +21,7 @@ that layer.
 | Localization | `.resx` resources in English and Turkish, selected per request |
 | Operations | Serilog, correlation ids, rate limiting, CORS, health checks, settings validated at startup |
 | Tests | xUnit unit tests over the storage signing, correlation ids, tokens, validators and the startup secret guard |
-| Dependencies | Every package version declared once, centrally |
+| Dependencies | Every package version, and every shared build setting, declared once centrally |
 
 ---
 
@@ -51,7 +51,18 @@ Docker replaces the PostgreSQL and EF Core requirements. See [Running in Docker]
 
 ---
 
-## Package versions
+## Shared build settings
+
+Two files at the repository root hold what every project would otherwise repeat. MSBuild imports
+both before each project file, so the project files are left carrying only what is genuinely their
+own — the test project's opt-out of XML documentation, the Web API's user-secrets id.
+
+[Directory.Build.props](Directory.Build.props) holds the settings: `TargetFramework`,
+`ImplicitUsings`, `Nullable` and `GenerateDocumentationFile`. Moving to a newer framework is one edit
+rather than six, and no project can be left behind on the old one. A project that needs something
+different sets it again in its own file, which wins.
+
+### Package versions
 
 Versions live in [Directory.Packages.props](Directory.Packages.props), not in the project files. A
 project asks for a package by name only:

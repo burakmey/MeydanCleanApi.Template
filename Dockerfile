@@ -31,10 +31,11 @@ WORKDIR /src
 # first means an ordinary code change reuses the cached restore instead of re-downloading
 # every NuGet package.
 #
-# Directory.Packages.props comes with them, and is not optional. Package versions live there
-# rather than in the project files, so a restore that cannot see it fails on every
-# PackageReference for having no version at all.
-COPY ["Directory.Packages.props", "./"]
+# Both Directory.*.props files come with them, and neither is optional. The project files carry
+# almost no settings of their own any more: versions live in Directory.Packages.props and
+# TargetFramework in Directory.Build.props. A restore that cannot see them fails on every
+# PackageReference for having no version, and on every project for targeting nothing.
+COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
 COPY ["MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj", "MeydanCleanApi.Template.WebApi/"]
 COPY ["MeydanCleanApi.Template.Application/MeydanCleanApi.Template.Application.csproj", "MeydanCleanApi.Template.Application/"]
 COPY ["MeydanCleanApi.Template.Domain/MeydanCleanApi.Template.Domain.csproj", "MeydanCleanApi.Template.Domain/"]
