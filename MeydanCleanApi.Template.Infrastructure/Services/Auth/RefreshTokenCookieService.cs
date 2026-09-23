@@ -1,6 +1,8 @@
 using MeydanCleanApi.Template.Application.Abstractions.Auth;
+using MeydanCleanApi.Template.Infrastructure.Options.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace MeydanCleanApi.Template.Infrastructure.Services.Auth;
 
@@ -21,15 +23,16 @@ namespace MeydanCleanApi.Template.Infrastructure.Services.Auth;
 /// </remarks>
 public sealed class RefreshTokenCookieService(
     IHttpContextAccessor httpContextAccessor,
-    IHostEnvironment environment) : IRefreshTokenDeliveryService
+    IHostEnvironment environment,
+    IOptions<RefreshTokenCookieOptions> cookieOptions) : IRefreshTokenDeliveryService
 {
     /// <summary>Name of the cookie carrying the refresh token.</summary>
     public const string CookieName = "refreshToken";
 
-    /// <summary>Path the cookie is scoped to.</summary>
-    public const string CookiePath = "/api/v1/auth";
-
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
+
+    /// <summary>Path the cookie is scoped to, supplied by the Web API from its auth route.</summary>
+    private readonly string _cookiePath = cookieOptions.Value.Path;
 
     /// <summary>
     /// Whether the cookie is marked Secure, which browsers read as "HTTPS only".
@@ -79,7 +82,7 @@ public sealed class RefreshTokenCookieService(
         HttpOnly = true,
         Secure = _useSecureCookie,
         SameSite = SameSiteMode.Strict,
-        Path = CookiePath,
+        Path = _cookiePath,
         Expires = expiresAtUtc
     };
 }

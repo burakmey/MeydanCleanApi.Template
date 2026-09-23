@@ -21,6 +21,8 @@ project matching `*Tests*.csproj` and runs it when one exists.
 | `ProductionSecretGuardTests` | That the API refuses to start outside Development while a signing key published in this repository is still configured |
 | `JwtTokenServiceTests` | Token expiry comes from the clock abstraction, claims survive a round trip, a foreign-signed token is refused, and the refresh hash is keyed |
 | `CreatePendingFileCommandValidatorTests` | The extension allow list, size limit and container whitelist — the rules that decide what a client may put in storage |
+| `StartupOptionsValidationTests` | Settings Infrastructure refuses to start without: a storage provider that has an implementation, and a refresh cookie path |
+| `AuthRouteTests` | The auth route stays lowercase and is the same constant the refresh cookie is scoped to, because browsers match cookie paths case-sensitively |
 
 Several of these are regression tests for defects the code once had. Those carry a comment saying
 which, so a later change that reintroduces one fails with an explanation rather than a bare red.

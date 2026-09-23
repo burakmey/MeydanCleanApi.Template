@@ -17,8 +17,11 @@ name: CI
 on:
   push:
     branches: [main, master]
+  # feature/** is here for stacked pull requests: one that targets another feature branch
+  # rather than master. Without it such a PR starts no checks at all, which is easy to
+  # mistake for "no CI configured" and merge unverified.
   pull_request:
-    branches: [main, master]
+    branches: [main, master, "feature/**"]
   workflow_dispatch:
 
 env:

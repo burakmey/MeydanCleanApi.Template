@@ -120,6 +120,11 @@ services:
       SeedData__SuperAdminEmail: ${API_SEED_ADMIN_EMAIL:-}
       SeedData__SuperAdminPassword: ${API_SEED_ADMIN_PASSWORD:-}
 
+      # -- Storage: which provider new uploads go to ---------------------------
+      # Local or Supabase. Files already stored keep the provider they were written to,
+      # so changing this only affects uploads from now on.
+      Storage__DefaultProvider: ${API_STORAGE_PROVIDER:-Local}
+
       # -- Storage: local disk ------------------------------------------------
       # This path is inside the container, and the volume below is mounted there.
       # It is kept out of wwwroot on purpose: files under wwwroot are served to

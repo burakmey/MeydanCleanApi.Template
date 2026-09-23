@@ -49,11 +49,23 @@ public static class ServiceRegistration
         // 2. Configure ASP.NET Core Identity
         services.AddIdentityCore<AppUser>(options =>
         {
+            // Length does more for a password than any mix of character classes, so the minimum
+            // is where the strength comes from. Eight is the floor OWASP recommends; raise it
+            // rather than adding more composition rules if a project needs stronger passwords.
+            options.Password.RequiredLength = 8;
             options.Password.RequireDigit = true;
             options.Password.RequireLowercase = true;
             options.Password.RequireUppercase = true;
             options.Password.RequireNonAlphanumeric = false;
-            options.Password.RequiredLength = 6;
+
+            // Spelled out rather than left to Identity's defaults, because login depends on them:
+            // AuthService records each wrong password and refuses a locked account. Five tries
+            // then a fifteen-minute wait makes guessing slow without locking a real user out for
+            // long, and the auth rate limit already caps attempts per client on top of this.
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
             options.User.RequireUniqueEmail = true;
         })
         .AddRoles<AppRole>()

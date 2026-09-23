@@ -16,9 +16,22 @@ namespace MeydanCleanApi.Template.WebApi.Controllers.Auth;
 /// The refresh token is issued as an HttpOnly cookie by the handlers, not returned in the response body.
 /// Every endpoint here is rate limited to slow down password guessing.
 /// </remarks>
+[Route(RoutePrefix)]
 [EnableRateLimiting(ServiceRegistration.AuthRateLimitPolicy)]
 public sealed class AuthController : ApiControllerBase
 {
+    /// <summary>
+    /// Route of every endpoint in this controller, and the path the refresh token cookie is scoped to.
+    /// </summary>
+    /// <remarks>
+    /// Spelled out instead of inherited as <c>api/v1/[controller]</c>, which would produce "Auth" with a
+    /// capital A. Routing matches either case, but browsers compare cookie paths case-sensitively: a
+    /// client that called <c>/api/v1/Auth/refresh</c>, exactly as Swagger documented it, would never send
+    /// the cookie and every refresh would fail. One lowercase constant keeps the route, the Swagger
+    /// document and the cookie in step.
+    /// </remarks>
+    public const string RoutePrefix = "api/v1/auth";
+
     /// <summary>
     /// Authenticates a user with email and password credentials.
     /// </summary>

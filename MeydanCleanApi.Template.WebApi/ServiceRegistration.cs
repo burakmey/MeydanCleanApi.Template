@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using MeydanCleanApi.Template.Application.Localization;
+using MeydanCleanApi.Template.Infrastructure.Options.Authentication;
 using MeydanCleanApi.Template.Persistence.Contexts;
 using MeydanCleanApi.Template.WebApi.Configurations.Authorization;
 using MeydanCleanApi.Template.WebApi.Configurations.HealthChecks;
 using MeydanCleanApi.Template.WebApi.Configurations.JwtBearer;
 using MeydanCleanApi.Template.WebApi.Configurations.Swagger;
+using MeydanCleanApi.Template.WebApi.Controllers.Auth;
 using MeydanCleanApi.Template.WebApi.Middlewares;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
@@ -112,6 +114,11 @@ public static class ServiceRegistration
         }).AddJwtBearer();
 
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, JwtBearerOptionsSetup>();
+
+        // The refresh cookie must be scoped to exactly the path the auth endpoints live at, and only
+        // this layer knows that path. Taken from the controller's own route constant so the two
+        // cannot disagree.
+        services.Configure<RefreshTokenCookieOptions>(options => options.Path = "/" + AuthController.RoutePrefix);
 
         // 6. Configure Application Authorization Policies (SuperAdmin, Admin, Customer)
         services.AddApplicationAuthorization();

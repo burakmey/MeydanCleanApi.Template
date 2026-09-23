@@ -54,8 +54,10 @@ mirrors those sections, which makes the mapping obvious at a glance:
 | :--- | :--- |
 | `Options/Authentication/GoogleOptions.cs` | `Authentication:Google` |
 | `Options/Tokens/JwtOptions.cs` | `Tokens:Jwt` |
+| `Options/Storage/StorageOptions.cs` | `Storage` (the default provider) |
 | `Options/Storage/LocalStorageOptions.cs` | `Storage:Local` |
 | `Options/Storage/SupabaseOptions.cs` | `Storage:Supabase` |
+| `Options/Authentication/RefreshTokenCookieOptions.cs` | none — set by the Web API from its auth route |
 
 Settings the app cannot run without are checked once at startup with `ValidateOnStart`.
 `JwtOptions.IsValid` requires both keys to be at least 32 characters, plus an issuer, an audience and
@@ -183,8 +185,13 @@ Each flag earns its place:
 HttpOnly = true,                  // page scripts cannot read it, so XSS cannot steal it
 Secure   = true,                  // HTTPS only
 SameSite = SameSiteMode.Strict,   // not attached to requests started by another site, blocking CSRF
-Path     = "/api/v1/auth"         // not sent with every API call
+Path     = _cookiePath            // not sent with every API call; see below
 ```
+
+The path is not written here. It must match the auth route exactly, and only the Web API knows
+that route, so the Web API sets `RefreshTokenCookieOptions.Path` from `AuthController.RoutePrefix`.
+Browsers compare cookie paths case-sensitively, which is why that route is spelled out in lowercase
+rather than inherited as `[controller]`: `/api/v1/Auth/refresh` would never carry the cookie.
 
 Swap this implementation for a header-based one when native mobile clients cannot hold
 cookies. No handler changes are needed.
@@ -320,6 +327,7 @@ message when a required one is still empty or still holds a placeholder.
     }
   },
   "Storage": {
+    "DefaultProvider": "Local",
     "Local": {
       "RootDirectory": "App_Data/uploads",
       "BaseUrl": "/api/v1/files",
@@ -336,13 +344,16 @@ message when a required one is still empty or still holds a placeholder.
 }
 ```
 
-Three settings are easy to get wrong:
+Four settings are easy to get wrong:
 
 - `AccessTokenExpiryMinutes` is short (15) on purpose. Logging out deletes the stored refresh token
   immediately, but an access token already handed out stays valid until it expires. A small window
   limits that gap without a database read on every request.
 - `Storage:Local:RootDirectory` must stay outside `wwwroot`. Anything under `wwwroot` is served by
   `UseStaticFiles` with no authorization check, which would publish every private upload.
+- `Storage:DefaultProvider` picks where new uploads go: `Local` or `Supabase`. Each file records the
+  provider it was written to, so changing this leaves existing files readable. A provider with no
+  implementation, such as `AWS`, stops the app at startup rather than failing the first upload.
 - `Storage:Local:SigningKey` is required as soon as anything is stored on local disk. It is a secret,
   so supply it the same way as the JWT keys and never commit a real one. See
   [Local storage signs its own URLs](#local-storage-signs-its-own-urls).

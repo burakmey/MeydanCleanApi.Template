@@ -49,7 +49,23 @@ public static class ServiceRegistration
             .Validate(JwtOptions.IsValid, JwtOptions.ValidationMessage)
             .ValidateOnStart();
 
+        // Not bound from configuration: the Web API sets the path from its auth route. Validated at
+        // startup so a host that forgets to set it fails at boot rather than issuing a cookie no
+        // browser will ever send back.
+        services.AddOptions<RefreshTokenCookieOptions>()
+            .Validate(RefreshTokenCookieOptions.IsValid, RefreshTokenCookieOptions.ValidationMessage)
+            .ValidateOnStart();
+
         services.Configure<GoogleOptions>(configuration.GetSection(GoogleOptions.SectionName));
+        // Checked against the providers actually registered, so naming one without an implementation
+        // (AWS, say) stops the app at boot instead of failing the first upload somebody attempts.
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName))
+            .Validate<IEnumerable<IFileStorageService>>(
+                (options, providers) => providers.Any(p => p.FileStorageType == options.DefaultProvider),
+                StorageOptions.ValidationMessage)
+            .ValidateOnStart();
+
         services.Configure<LocalStorageOptions>(configuration.GetSection(LocalStorageOptions.SectionName));
         services.Configure<SupabaseOptions>(configuration.GetSection(SupabaseOptions.SectionName));
 

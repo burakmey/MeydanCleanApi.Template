@@ -8,6 +8,15 @@ namespace MeydanCleanApi.Template.Application.Abstractions.Storage;
 public interface IFileStorageHandler
 {
     /// <summary>
+    /// Gets the provider new uploads are written to, as configured for this deployment.
+    /// </summary>
+    /// <remarks>
+    /// A deployment decision rather than a code one, so it comes from configuration: moving from
+    /// local disk to a cloud bucket must not need a rebuild.
+    /// </remarks>
+    FileStorageType DefaultStorageType { get; }
+
+    /// <summary>
     /// Generates a presigned URL allowing direct client HTTP PUT upload to the specified storage provider.
     /// </summary>
     Task<string> CreatePresignedUploadUrlAsync(FileStorageType storageType, string path, CancellationToken ct = default);
