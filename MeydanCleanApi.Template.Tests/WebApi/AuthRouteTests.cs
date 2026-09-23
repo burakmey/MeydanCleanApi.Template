@@ -16,7 +16,7 @@ public sealed class AuthRouteTests
         // The regression this guards: the route used to come from [controller], which yields "Auth".
         // Browsers match cookie paths case-sensitively, so a client calling the route as documented
         // never sent the refresh cookie back, and every refresh failed.
-        Assert.Equal(AuthController.RoutePrefix.ToLowerInvariant(), AuthController.RoutePrefix);
+        Assert.DoesNotMatch("[A-Z]", AuthController.RoutePrefix);
     }
 
     [Fact]
