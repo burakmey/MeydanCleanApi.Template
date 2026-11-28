@@ -1,0 +1,38 @@
+<Project>
+
+  <!--
+    Build settings shared by every project in the solution. MSBuild imports this file before each
+    project file, so a project can still override anything here by setting it again — which is how
+    the test project opts out of XML documentation.
+
+    Keep this to settings that genuinely apply everywhere. Anything one project needs and the others
+    do not belongs in that project file, where it is visible to whoever opens it.
+
+    Package versions are not here: they live in Directory.Packages.props, next to this file.
+  -->
+  <PropertyGroup>
+    <!--
+      One target framework for the whole solution. Upgrading is a single edit, and no project can be
+      left behind on an older one, which is the failure that produces a confusing restore error
+      rather than a clear message.
+    -->
+    <TargetFramework>net10.0</TargetFramework>
+
+    <!-- The usual System namespaces come in without a using directive in every file. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!--
+      Nullable reference types on everywhere. The build treats warnings as errors in CI, so a
+      possible null reference fails there rather than becoming a NullReferenceException in production.
+    -->
+    <Nullable>enable</Nullable>
+
+    <!--
+      XML documentation is generated for every project, which is what makes a missing doc comment on
+      a public member a warning. Swagger also reads the file to describe endpoints. The test project
+      turns this off: its classes are not an API anybody consumes.
+    -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

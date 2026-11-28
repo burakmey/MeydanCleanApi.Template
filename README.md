@@ -20,6 +20,8 @@ that layer.
 | Files | Direct-to-storage uploads with presigned URLs; local disk and Supabase providers included |
 | Localization | `.resx` resources in English and Turkish, selected per request |
 | Operations | Serilog, correlation ids, rate limiting, CORS, health checks, settings validated at startup |
+| Tests | xUnit unit tests over the storage signing, correlation ids, tokens, validators and the startup secret guard |
+| Dependencies | Every package version, and every shared build setting, declared once centrally |
 
 ---
 
@@ -46,6 +48,38 @@ Application     commands, queries, handlers, abstractions            depends on 
 - The EF Core CLI: `dotnet tool install --global dotnet-ef`
 
 Docker replaces the PostgreSQL and EF Core requirements. See [Running in Docker](#running-in-docker).
+
+---
+
+## Shared build settings
+
+Two files at the repository root hold what every project would otherwise repeat. MSBuild imports
+both before each project file, so the project files are left carrying only what is genuinely their
+own — the test project's opt-out of XML documentation, the Web API's user-secrets id.
+
+[Directory.Build.props](Directory.Build.props) holds the settings: `TargetFramework`,
+`ImplicitUsings`, `Nullable` and `GenerateDocumentationFile`. Moving to a newer framework is one edit
+rather than six, and no project can be left behind on the old one. A project that needs something
+different sets it again in its own file, which wins.
+
+### Package versions
+
+Versions live in [Directory.Packages.props](Directory.Packages.props), not in the project files. A
+project asks for a package by name only:
+
+```xml
+<PackageReference Include="FluentValidation" />
+```
+
+This is Central Package Management, a built-in NuGet feature. It matters here because the same
+Microsoft libraries are referenced from four projects: with a version on each one, a patch bump means
+finding all four, and missing one leaves two versions of the same library resolving against each
+other. NuGet fails the restore if a project declares its own version, so the two cannot disagree
+silently.
+
+To add a package: one `PackageVersion` in that file, one `PackageReference` in the project that needs
+it. To upgrade the Microsoft runtime libraries as a set, edit the `MicrosoftRuntimeVersion` property
+once.
 
 ---
 
@@ -78,9 +112,12 @@ Cloning this repository and renaming the projects by hand works too.
 
 ### 2. Supply the settings
 
-No secret is committed, so a fresh project does not start until the values below exist. Run these
-from the `*.WebApi` folder. They are stored outside the repository, so nothing typed here can be
-committed by accident:
+`appsettings.Development.json` and `.env.example` carry throwaway signing keys so a clone runs
+straight away. They are in the repository, which means they are public, so the API refuses to start
+outside Development while any of them is still configured and names the key at fault.
+
+Nothing else is committed. Run these from the `*.WebApi` folder; they are stored outside the
+repository, so nothing typed here can be committed by accident:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=meydanclean_db;Username=postgres;Password=YOUR_PASSWORD"
@@ -178,10 +215,14 @@ containers and volumes are for, daily commands, disk cleanup and troubleshooting
 | [Infrastructure](MeydanCleanApi.Template.Infrastructure/README.md) | Authentication, tokens, refresh cookies, file storage providers |
 | [Persistence](MeydanCleanApi.Template.Persistence/README.md) | DbContext, EF Core mappings, repositories, transactions, seeders |
 | [WebApi](MeydanCleanApi.Template.WebApi/README.md) | Controllers, middleware order, authorization policies, startup behaviour, configuration and secrets |
+| [Tests](MeydanCleanApi.Template.Tests/README.md) | What the unit tests cover, what they deliberately do not, and why |
 | [DOCKER.md](DOCKER.md) | Everything about running this project in containers |
 
-There are no tests yet. Adding a test project is the first thing worth doing, starting with one that
-builds the DI container with scope validation enabled.
+Run the tests with `dotnet test MeydanCleanApi.Template.slnx`. CI runs them on every push.
+
+They are unit tests only: no database, no HTTP host. Anything needing real SQL — audit timestamps,
+the soft-delete query filter, repository paging — is still uncovered and wants an integration project
+with a PostgreSQL container.
 
 ---
 

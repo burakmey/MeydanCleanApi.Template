@@ -54,8 +54,10 @@ mirrors those sections, which makes the mapping obvious at a glance:
 | :--- | :--- |
 | `Options/Authentication/GoogleOptions.cs` | `Authentication:Google` |
 | `Options/Tokens/JwtOptions.cs` | `Tokens:Jwt` |
+| `Options/Storage/StorageOptions.cs` | `Storage` (the default provider) |
 | `Options/Storage/LocalStorageOptions.cs` | `Storage:Local` |
 | `Options/Storage/SupabaseOptions.cs` | `Storage:Supabase` |
+| `Options/Authentication/RefreshTokenCookieOptions.cs` | none — set by the Web API from its auth route |
 
 Settings the app cannot run without are checked once at startup with `ValidateOnStart`.
 `JwtOptions.IsValid` requires both keys to be at least 32 characters, plus an issuer, an audience and
@@ -183,8 +185,13 @@ Each flag earns its place:
 HttpOnly = true,                  // page scripts cannot read it, so XSS cannot steal it
 Secure   = true,                  // HTTPS only
 SameSite = SameSiteMode.Strict,   // not attached to requests started by another site, blocking CSRF
-Path     = "/api/v1/auth"         // not sent with every API call
+Path     = _cookiePath            // not sent with every API call; see below
 ```
+
+The path is not written here. It must match the auth route exactly, and only the Web API knows
+that route, so the Web API sets `RefreshTokenCookieOptions.Path` from `AuthController.RoutePrefix`.
+Browsers compare cookie paths case-sensitively, which is why that route is spelled out in lowercase
+rather than inherited as `[controller]`: `/api/v1/Auth/refresh` would never carry the cookie.
 
 Swap this implementation for a header-based one when native mobile clients cannot hold
 cookies. No handler changes are needed.
@@ -320,9 +327,12 @@ message when a required one is still empty or still holds a placeholder.
     }
   },
   "Storage": {
+    "DefaultProvider": "Local",
     "Local": {
       "RootDirectory": "App_Data/uploads",
-      "BaseUrl": "/api/v1/files"
+      "BaseUrl": "/api/v1/files",
+      "SigningKey": "",
+      "UrlExpiryMinutes": 15
     },
     "Supabase": {
       "Url": "",
@@ -334,13 +344,19 @@ message when a required one is still empty or still holds a placeholder.
 }
 ```
 
-Three settings are easy to get wrong:
+Four settings are easy to get wrong:
 
 - `AccessTokenExpiryMinutes` is short (15) on purpose. Logging out deletes the stored refresh token
   immediately, but an access token already handed out stays valid until it expires. A small window
   limits that gap without a database read on every request.
 - `Storage:Local:RootDirectory` must stay outside `wwwroot`. Anything under `wwwroot` is served by
   `UseStaticFiles` with no authorization check, which would publish every private upload.
+- `Storage:DefaultProvider` picks where new uploads go: `Local` or `Supabase`. Each file records the
+  provider it was written to, so changing this leaves existing files readable. A provider with no
+  implementation, such as `AWS`, stops the app at startup rather than failing the first upload.
+- `Storage:Local:SigningKey` is required as soon as anything is stored on local disk. It is a secret,
+  so supply it the same way as the JWT keys and never commit a real one. See
+  [Local storage signs its own URLs](#local-storage-signs-its-own-urls).
 - Google settings are optional. Email and password login works without them.
 
 ---
@@ -363,6 +379,32 @@ stored name is generated, so a crafted file name cannot escape the storage folde
 
 **A file belongs to nobody until it is attached.** Permission is decided by the entity it hangs off,
 which is why `FileEntity` carries no owner column.
+
+### Local storage signs its own URLs
+
+A cloud provider presigns a URL and receives the bytes itself, so the API is never in the path. Local
+disk has no provider to do either, so `LocalStorageService` fills both roles.
+
+`CreatePresignedUploadUrlAsync` returns a URL back into this API:
+
+```text
+/api/v1/files/content/public/products/{id}.jpg?expires=1789000000&signature=...
+```
+
+The signature is an HMAC over the operation, the path and the expiry, keyed with
+`Storage:Local:SigningKey`. Three details make it hold up:
+
+- **The operation is signed**, so an upload URL cannot be replayed as a download URL.
+- **The path is signed**, so the URL grants access to that one object and nothing else.
+- **The expiry is signed**, so a leaked URL stops working on its own.
+
+`FilesController.UploadContent` and `DownloadContent` sit behind those URLs. Both are
+`[AllowAnonymous]` on purpose: the signature is the credential, which is what lets a browser upload
+straight from a form. They are the only endpoints in the API that move bytes rather than dispatch a
+CQRS request, because there is no business decision to make.
+
+With a cloud provider the bytes never reach the API, so a project that stores everything in the cloud
+can delete both endpoints and `ILocalFileTransferService` with them.
 
 ---
 

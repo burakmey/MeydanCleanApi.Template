@@ -120,12 +120,21 @@ services:
       SeedData__SuperAdminEmail: ${API_SEED_ADMIN_EMAIL:-}
       SeedData__SuperAdminPassword: ${API_SEED_ADMIN_PASSWORD:-}
 
+      # -- Storage: which provider new uploads go to ---------------------------
+      # Local or Supabase. Files already stored keep the provider they were written to,
+      # so changing this only affects uploads from now on.
+      Storage__DefaultProvider: ${API_STORAGE_PROVIDER:-Local}
+
       # -- Storage: local disk ------------------------------------------------
       # This path is inside the container, and the volume below is mounted there.
       # It is kept out of wwwroot on purpose: files under wwwroot are served to
       # anyone, with no login check.
       Storage__Local__RootDirectory: App_Data/uploads
       Storage__Local__BaseUrl: /api/v1/files
+      # Signs the upload and download URLs the API hands out for local files. There is no
+      # cloud provider to sign them here, so without this key uploads are refused.
+      Storage__Local__SigningKey: ${API_STORAGE_SIGNING_KEY:?API_STORAGE_SIGNING_KEY missing in .env}
+      Storage__Local__UrlExpiryMinutes: ${API_STORAGE_URL_EXPIRY_MINUTES:-15}
 
       # -- Storage: Supabase (optional) ---------------------------------------
       # Empty by default. Supabase is only set up when something asks for it, so

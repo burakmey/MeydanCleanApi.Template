@@ -1,10 +1,18 @@
+using MeydanCleanApi.Template.Infrastructure.Options.Storage;
+using Microsoft.Extensions.Options;
+
 namespace MeydanCleanApi.Template.Infrastructure.Services.FileStorage;
 
 /// <summary>
 /// Infrastructure orchestrator implementing <see cref="IFileStorageHandler"/> by delegating storage calls to the resolved <see cref="IFileStorageService"/>.
 /// </summary>
-public sealed class FileStorageHandler(IFileStorageHandlerResolver resolver) : IFileStorageHandler
+public sealed class FileStorageHandler(
+    IFileStorageHandlerResolver resolver,
+    IOptions<StorageOptions> storageOptions) : IFileStorageHandler
 {
+    /// <inheritdoc />
+    public FileStorageType DefaultStorageType { get; } = storageOptions.Value.DefaultProvider;
+
     /// <inheritdoc />
     public async Task<string> CreatePresignedUploadUrlAsync(FileStorageType storageType, string path, CancellationToken ct = default)
     {

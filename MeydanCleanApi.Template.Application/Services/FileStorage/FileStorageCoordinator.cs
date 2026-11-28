@@ -20,8 +20,6 @@ public sealed partial class FileStorageCoordinator(
     IWriteRepository<FileEntity, Guid> fileWriteRepository,
     IFileStorageHandler storageHandler) : IFileStorageCoordinator
 {
-    private const FileStorageType DefaultStorageType = FileStorageType.Local;
-
     private readonly IWriteRepository<FileEntity, Guid> _fileWriteRepository = fileWriteRepository;
     private readonly IFileStorageHandler _storageHandler = storageHandler;
 
@@ -70,7 +68,9 @@ public sealed partial class FileStorageCoordinator(
         var fileEntity = new FileEntity
         {
             Id = fileId,
-            FileStorageId = (int)DefaultStorageType,
+            // Whichever provider this deployment is configured to write to. The choice is stored on
+            // the row, so later reads and deletes go to the same provider even after it changes.
+            FileStorageId = (int)_storageHandler.DefaultStorageType,
             FileStatusId = (int)FileStatusType.Pending,
             OriginalFileName = file.OriginalFileName,
             ContentType = file.ContentType,
