@@ -3,6 +3,7 @@ using MeydanCleanApi.Template.Application.Common.Models;
 using MeydanCleanApi.Template.Application.Features.Files.Commands.ConfirmFileUpload;
 using MeydanCleanApi.Template.Application.Features.Files.Commands.CreatePendingFile;
 using MeydanCleanApi.Template.Application.Features.Files.Commands.DeleteFile;
+using MeydanCleanApi.Template.Application.Features.Files.Queries.GetFileDownloadUrl;
 using MeydanCleanApi.Template.Application.Features.Files.Queries.GetFilesPaged;
 using MeydanCleanApi.Template.WebApi.Controllers.Base;
 using Microsoft.AspNetCore.StaticFiles;
@@ -63,6 +64,30 @@ public sealed class FilesController(
     public async Task<IActionResult> Confirm([FromRoute] Guid id, CancellationToken ct)
     {
         var result = await Mediator.Send(new ConfirmFileUploadCommand(id), ct);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Returns a time limited link that serves a stored file.
+    /// </summary>
+    /// <remarks>
+    /// Uploading and attaching a file is only half the job: a client still needs an address to show
+    /// or download it from. The link expires, so it is fetched when it is about to be used rather
+    /// than stored alongside the record.
+    ///
+    /// Files in a "public/" container are available to any signed-in caller. Anything else needs the
+    /// Admin policy, because this template has no way to tell who owns a file. See the handler for
+    /// what a real project replaces that check with.
+    /// </remarks>
+    [HttpGet("{id:guid}/download-url")]
+    [ProducesResponseType(typeof(BaseResponse<GetFileDownloadUrlQueryResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetDownloadUrl([FromRoute] Guid id, CancellationToken ct)
+    {
+        var result = await Mediator.Send(new GetFileDownloadUrlQuery(id), ct);
         return Ok(result);
     }
 

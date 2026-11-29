@@ -128,6 +128,7 @@ deserializer, and anonymous objects give Swagger nothing to document.
 | `AuthController` | `POST /auth/login`, `/refresh`, `/logout`, `/external-login` | Anonymous except logout; whole controller is rate limited |
 | `CulturesController` | `GET /cultures` | Anonymous, since clients need it before signing in |
 | `FilesController` | `POST /files/upload-url`, `PUT /files/{id}/confirm` | Authenticated |
+| `FilesController` | `GET /files/{id}/download-url` | Authenticated for a `public/` container, Admin otherwise |
 | `FilesController` | `GET /files`, `DELETE /files/{id}` | Admin policy, for clearing unattached uploads |
 | `SampleProductsController` | `GET /sampleproducts`, `POST /sampleproducts`, `DELETE /{id}` | Read anonymous; create and soft delete require Admin |
 | `SampleProductsController` | `POST /{id}/files`, `DELETE /{id}/files/{fileId}` | Admin policy, since a file is reached through its owner |

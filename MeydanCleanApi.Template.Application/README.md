@@ -47,7 +47,8 @@ MeydanCleanApi.Template.Application/
 ├── Features/             One folder per use case
 │   ├── Auth/             Login, RefreshToken, Logout, ExternalLogin
 │   ├── Cultures/         GetSupportedCultures
-│   ├── Files/            CreatePendingFile, ConfirmFileUpload, DeleteFile, GetFilesPaged
+│   ├── Files/            CreatePendingFile, ConfirmFileUpload, DeleteFile, GetFilesPaged,
+│   │                     GetFileDownloadUrl
 │   └── Samples/          CreateSampleProduct, SoftDeleteSampleProduct, AttachSampleProductFile,
 │                         DetachSampleProductFile, GetSampleProductsPaged
 ├── Localization/         Marker classes with their .resx translations beside them
