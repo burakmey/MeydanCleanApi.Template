@@ -1,0 +1,43 @@
+<Project>
+
+  <!--
+    MSBuild stops at the first Directory.Build.props it finds walking upwards, so the root one has
+    to be pulled in explicitly or the test projects would lose the shared settings it carries.
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are stand-alone executables rather than libraries a runner loads. -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+
+    <!--
+      Tests are not a public API, so nothing here needs XML documentation. The projects under src/
+      generate it and the build treats warnings as errors, which would otherwise demand a doc
+      comment on every test class.
+    -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Every test file uses these two, so they are declared once instead of in every file. -->
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Shouldly and the runner belong to every test project, so they are declared here. -->
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      One runner configuration for every test project. It fixes the culture, because this template
+      ships Turkish and English resources: a test that leans on the machine's language would pass
+      here and fail on a CI runner set to another one.
+    -->
+    <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

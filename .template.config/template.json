@@ -86,11 +86,11 @@
   ],
 
   "primaryOutputs": [
-    { "path": "MeydanCleanApi.Template.Domain/MeydanCleanApi.Template.Domain.csproj" },
-    { "path": "MeydanCleanApi.Template.Application/MeydanCleanApi.Template.Application.csproj" },
-    { "path": "MeydanCleanApi.Template.Infrastructure/MeydanCleanApi.Template.Infrastructure.csproj" },
-    { "path": "MeydanCleanApi.Template.Persistence/MeydanCleanApi.Template.Persistence.csproj" },
-    { "path": "MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj" }
+    { "path": "src/MeydanCleanApi.Template.Domain/MeydanCleanApi.Template.Domain.csproj" },
+    { "path": "src/MeydanCleanApi.Template.Application/MeydanCleanApi.Template.Application.csproj" },
+    { "path": "src/MeydanCleanApi.Template.Infrastructure/MeydanCleanApi.Template.Infrastructure.csproj" },
+    { "path": "src/MeydanCleanApi.Template.Persistence/MeydanCleanApi.Template.Persistence.csproj" },
+    { "path": "src/MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj" }
   ],
 
   "postActions": [

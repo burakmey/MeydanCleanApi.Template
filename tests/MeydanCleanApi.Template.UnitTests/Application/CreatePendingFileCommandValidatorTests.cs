@@ -1,9 +1,8 @@
 using MeydanCleanApi.Template.Application.Constants.FileStorage;
 using MeydanCleanApi.Template.Application.Features.Files.Commands.CreatePendingFile;
 using MeydanCleanApi.Template.Domain.Constants;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.Application;
+namespace MeydanCleanApi.Template.UnitTests.Application;
 
 /// <summary>
 /// Covers the rules that decide what may be staged for upload. Everything here arrives from the
@@ -26,7 +25,7 @@ public sealed class CreatePendingFileCommandValidatorTests
     [Fact]
     public void AWellFormedCommand_Passes()
     {
-        Assert.True(_validator.Validate(Command()).IsValid);
+        _validator.Validate(Command()).IsValid.ShouldBeTrue();
     }
 
     [Theory]
@@ -36,7 +35,7 @@ public sealed class CreatePendingFileCommandValidatorTests
     [InlineData("sheet.xlsx")]
     public void AnAllowedExtension_Passes(string fileName)
     {
-        Assert.True(_validator.Validate(Command(fileName: fileName)).IsValid);
+        _validator.Validate(Command(fileName: fileName)).IsValid.ShouldBeTrue();
     }
 
     [Theory]
@@ -48,8 +47,8 @@ public sealed class CreatePendingFileCommandValidatorTests
     {
         var result = _validator.Validate(Command(fileName: fileName));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileExtensionInvalid, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileExtensionInvalid);
     }
 
     [Fact]
@@ -58,8 +57,8 @@ public sealed class CreatePendingFileCommandValidatorTests
         // Unchecked, this is what lets a caller aim an upload outside the storage folder.
         var result = _validator.Validate(Command(container: "../../etc"));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileContainerInvalid, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileContainerInvalid);
     }
 
     [Theory]
@@ -68,7 +67,7 @@ public sealed class CreatePendingFileCommandValidatorTests
     [InlineData(FileStorageContainers.Private.Documents)]
     public void AWhitelistedContainer_Passes(string container)
     {
-        Assert.True(_validator.Validate(Command(container: container)).IsValid);
+        _validator.Validate(Command(container: container)).IsValid.ShouldBeTrue();
     }
 
     [Fact]
@@ -77,15 +76,15 @@ public sealed class CreatePendingFileCommandValidatorTests
         var result = _validator.Validate(
             Command(sizeInBytes: CreatePendingFileCommandValidator.MaxFileSizeInBytes + 1));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileSizeTooLarge, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileSizeTooLarge);
     }
 
     [Fact]
     public void AFileExactlyAtTheLimit_Passes()
     {
-        Assert.True(_validator.Validate(
-            Command(sizeInBytes: CreatePendingFileCommandValidator.MaxFileSizeInBytes)).IsValid);
+        _validator.Validate(
+            Command(sizeInBytes: CreatePendingFileCommandValidator.MaxFileSizeInBytes)).IsValid.ShouldBeTrue();
     }
 
     [Theory]
@@ -95,8 +94,8 @@ public sealed class CreatePendingFileCommandValidatorTests
     {
         var result = _validator.Validate(Command(sizeInBytes: sizeInBytes));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileSizeInvalid, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileSizeInvalid);
     }
 
     [Fact]
@@ -104,8 +103,8 @@ public sealed class CreatePendingFileCommandValidatorTests
     {
         var result = _validator.Validate(Command(contentType: string.Empty));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileContentTypeRequired, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileContentTypeRequired);
     }
 
     [Fact]
@@ -113,7 +112,7 @@ public sealed class CreatePendingFileCommandValidatorTests
     {
         var result = _validator.Validate(Command(fileName: string.Empty));
 
-        Assert.False(result.IsValid);
-        Assert.Contains(ValidationCodes.FileNameRequired, CodesFor(result));
+        result.IsValid.ShouldBeFalse();
+        CodesFor(result).ShouldContain(ValidationCodes.FileNameRequired);
     }
 }

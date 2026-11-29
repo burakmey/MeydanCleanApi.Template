@@ -1,9 +1,8 @@
 using System.Reflection;
 using MeydanCleanApi.Template.WebApi.Controllers.Auth;
 using Microsoft.AspNetCore.Mvc;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.WebApi;
+namespace MeydanCleanApi.Template.UnitTests.WebApi;
 
 /// <summary>
 /// Covers the auth route, which doubles as the path the refresh token cookie is scoped to.
@@ -16,7 +15,7 @@ public sealed class AuthRouteTests
         // The regression this guards: the route used to come from [controller], which yields "Auth".
         // Browsers match cookie paths case-sensitively, so a client calling the route as documented
         // never sent the refresh cookie back, and every refresh failed.
-        Assert.DoesNotMatch("[A-Z]", AuthController.RoutePrefix);
+        AuthController.RoutePrefix.ShouldNotMatch("[A-Z]");
     }
 
     [Fact]
@@ -25,7 +24,7 @@ public sealed class AuthRouteTests
         // Declared on the controller itself, so it replaces the inherited api/v1/[controller] route.
         var route = typeof(AuthController).GetCustomAttribute<RouteAttribute>(inherit: false);
 
-        Assert.NotNull(route);
-        Assert.Equal(AuthController.RoutePrefix, route!.Template);
+        route.ShouldNotBeNull();
+        route!.Template.ShouldBe(AuthController.RoutePrefix);
     }
 }

@@ -2,11 +2,10 @@ using MeydanCleanApi.Template.Domain.Exceptions;
 using MeydanCleanApi.Template.Infrastructure.Common.Constants;
 using MeydanCleanApi.Template.Infrastructure.Options.Tokens;
 using MeydanCleanApi.Template.Infrastructure.Services.Auth.Tokens;
-using MeydanCleanApi.Template.Tests.Common;
+using MeydanCleanApi.Template.UnitTests.Common;
 using Microsoft.Extensions.Options;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.Infrastructure;
+namespace MeydanCleanApi.Template.UnitTests.Infrastructure;
 
 /// <summary>
 /// Covers token issuing and the keyed hash that keeps plain refresh tokens out of the database.
@@ -41,8 +40,8 @@ public sealed class JwtTokenServiceTests
     {
         var tokens = CreateService().CreateTokens(UserId, "user@example.com", new[] { "Customer" });
 
-        Assert.Equal(Now.AddMinutes(15), tokens.AccessTokenExpiration);
-        Assert.Equal(Now.AddDays(7), tokens.RefreshTokenExpiration);
+        tokens.AccessTokenExpiration.ShouldBe(Now.AddMinutes(15));
+        tokens.RefreshTokenExpiration.ShouldBe(Now.AddDays(7));
     }
 
     [Fact]
@@ -53,8 +52,8 @@ public sealed class JwtTokenServiceTests
         var first = service.CreateTokens(UserId, "user@example.com", new[] { "Customer" });
         var second = service.CreateTokens(UserId, "user@example.com", new[] { "Customer" });
 
-        Assert.NotEqual(first.Jti, second.Jti);
-        Assert.NotEqual(first.RefreshToken, second.RefreshToken);
+        second.Jti.ShouldNotBe(first.Jti);
+        second.RefreshToken.ShouldNotBe(first.RefreshToken);
     }
 
     [Fact]
@@ -65,14 +64,14 @@ public sealed class JwtTokenServiceTests
 
         var principal = await service.GetPrincipalFromExpiredTokenAsync(tokens.AccessToken);
 
-        Assert.Equal(UserId.ToString(), principal.FindFirst(JwtClaimTypes.Subject)?.Value);
-        Assert.Equal("user@example.com", principal.FindFirst(JwtClaimTypes.Email)?.Value);
-        Assert.Equal(tokens.Jti, principal.FindFirst(JwtClaimTypes.Jti)?.Value);
+        principal.FindFirst(JwtClaimTypes.Subject)?.Value.ShouldBe(UserId.ToString());
+        principal.FindFirst(JwtClaimTypes.Email)?.Value.ShouldBe("user@example.com");
+        principal.FindFirst(JwtClaimTypes.Jti)?.Value.ShouldBe(tokens.Jti);
 
         var roles = principal.FindAll(JwtClaimTypes.Role).Select(claim => claim.Value).ToArray();
-        Assert.Equal(2, roles.Length);
-        Assert.Contains("Customer", roles);
-        Assert.Contains("Admin", roles);
+        roles.Length.ShouldBe(2);
+        roles.ShouldContain("Customer");
+        roles.ShouldContain("Admin");
     }
 
     [Fact]
@@ -92,7 +91,7 @@ public sealed class JwtTokenServiceTests
 
         var foreignToken = foreignService.CreateTokens(UserId, "user@example.com", Array.Empty<string>()).AccessToken;
 
-        await Assert.ThrowsAsync<InvalidCredentialsException>(
+        await Should.ThrowAsync<InvalidCredentialsException>(
             () => CreateService().GetPrincipalFromExpiredTokenAsync(foreignToken));
     }
 
@@ -102,7 +101,7 @@ public sealed class JwtTokenServiceTests
         // The stored hash is looked up on every refresh, so it has to be reproducible.
         var service = CreateService();
 
-        Assert.Equal(service.HashRefreshToken("a-refresh-token"), service.HashRefreshToken("a-refresh-token"));
+        service.HashRefreshToken("a-refresh-token").ShouldBe(service.HashRefreshToken("a-refresh-token"));
     }
 
     [Fact]
@@ -110,7 +109,7 @@ public sealed class JwtTokenServiceTests
     {
         var service = CreateService();
 
-        Assert.NotEqual(service.HashRefreshToken("one"), service.HashRefreshToken("two"));
+        service.HashRefreshToken("two").ShouldNotBe(service.HashRefreshToken("one"));
     }
 
     [Fact]
@@ -120,9 +119,8 @@ public sealed class JwtTokenServiceTests
         // differently, so stolen rows cannot be turned back into working tokens.
         var token = "a-refresh-token";
 
-        Assert.NotEqual(
-            CreateService().HashRefreshToken(token),
-            CreateService(refreshKey: "a-different-refresh-hmac-key-32-chars").HashRefreshToken(token));
+        CreateService(refreshKey: "a-different-refresh-hmac-key-32-chars").HashRefreshToken(token)
+            .ShouldNotBe(CreateService().HashRefreshToken(token));
     }
 
     [Fact]
@@ -131,7 +129,7 @@ public sealed class JwtTokenServiceTests
         var service = CreateService();
         var token = service.CreateRefreshToken();
 
-        Assert.NotEmpty(token);
-        Assert.NotEqual(token, service.HashRefreshToken(token));
+        token.ShouldNotBeEmpty();
+        service.HashRefreshToken(token).ShouldNotBe(token);
     }
 }

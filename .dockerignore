@@ -49,3 +49,7 @@ obj/
 .env
 docker-compose.yml
 DOCKER.md
+
+# Test projects. They are never built or run inside the image, and leaving them out keeps the
+# build context smaller.
+tests/

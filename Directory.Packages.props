@@ -61,9 +61,24 @@
   </ItemGroup>
 
   <ItemGroup Label="Testing">
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
-    <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!--
+      xUnit v3 test projects are stand-alone executables that run through Microsoft.Testing.Platform,
+      so there is no separate test SDK or VSTest runner package here. tests/Directory.Build.props
+      sets the OutputType those projects need.
+    -->
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
+
+    <!--
+      Fluent assertions. "actual.ShouldBe(expected)" reads in the order it is argued, and a failure
+      names the value it saw rather than only reporting that two things differed.
+    -->
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+
+    <!-- Reflects over the built assemblies to enforce the dependency rule this template is built on. -->
+    <PackageVersion Include="NetArchTest.eNhancedEdition" Version="1.4.5" />
+
+    <!-- Hosts the API in memory so a test can call a real endpoint over HTTP, with no server or port. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
   </ItemGroup>
 
 </Project>

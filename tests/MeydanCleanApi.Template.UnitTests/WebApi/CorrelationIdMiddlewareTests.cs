@@ -1,9 +1,8 @@
 using MeydanCleanApi.Template.Infrastructure.Services.Tracing;
 using MeydanCleanApi.Template.WebApi.Middlewares;
 using Microsoft.AspNetCore.Http;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.WebApi;
+namespace MeydanCleanApi.Template.UnitTests.WebApi;
 
 /// <summary>
 /// Covers which inbound correlation ids are trusted. The value reaches the log file, so anything
@@ -25,7 +24,7 @@ public sealed class CorrelationIdMiddlewareTests
 
         await middleware.InvokeAsync(context, correlationIdContext);
 
-        Assert.Equal(correlationIdContext.CorrelationId, context.Response.Headers[CorrelationIdMiddleware.HeaderName].ToString());
+        context.Response.Headers[CorrelationIdMiddleware.HeaderName].ToString().ShouldBe(correlationIdContext.CorrelationId);
 
         return correlationIdContext.CorrelationId;
     }
@@ -37,7 +36,7 @@ public sealed class CorrelationIdMiddlewareTests
     [InlineData("0f8b2c1d4e5a6b7c8d9e0f1a2b3c4d5e")]
     public async Task APlainIdentifier_IsKept(string inbound)
     {
-        Assert.Equal(inbound, await ResolveAsync(inbound));
+        (await ResolveAsync(inbound)).ShouldBe(inbound);
     }
 
     [Theory]
@@ -48,7 +47,7 @@ public sealed class CorrelationIdMiddlewareTests
     [InlineData("unicode-ü")]
     public async Task AnythingBeyondLettersDigitsDashAndUnderscore_IsReplaced(string inbound)
     {
-        Assert.NotEqual(inbound, await ResolveAsync(inbound));
+        (await ResolveAsync(inbound)).ShouldNotBe(inbound);
     }
 
     [Theory]
@@ -61,9 +60,9 @@ public sealed class CorrelationIdMiddlewareTests
         // return ended the log line and let the caller compose an entry of its own after it.
         var resolved = await ResolveAsync(inbound);
 
-        Assert.NotEqual(inbound, resolved);
-        Assert.False(resolved.Contains('\r'));
-        Assert.False(resolved.Contains('\n'));
+        resolved.ShouldNotBe(inbound);
+        resolved.Contains('\r').ShouldBeFalse();
+        resolved.Contains('\n').ShouldBeFalse();
     }
 
     [Fact]
@@ -71,7 +70,7 @@ public sealed class CorrelationIdMiddlewareTests
     {
         var inbound = new string('a', 129);
 
-        Assert.NotEqual(inbound, await ResolveAsync(inbound));
+        (await ResolveAsync(inbound)).ShouldNotBe(inbound);
     }
 
     [Fact]
@@ -79,7 +78,7 @@ public sealed class CorrelationIdMiddlewareTests
     {
         var inbound = new string('a', 128);
 
-        Assert.Equal(inbound, await ResolveAsync(inbound));
+        (await ResolveAsync(inbound)).ShouldBe(inbound);
     }
 
     [Theory]
@@ -90,7 +89,7 @@ public sealed class CorrelationIdMiddlewareTests
     {
         var resolved = await ResolveAsync(inbound);
 
-        Assert.Equal(32, resolved.Length);
-        Assert.True(resolved.All(char.IsAsciiLetterOrDigit));
+        resolved.Length.ShouldBe(32);
+        resolved.All(char.IsAsciiLetterOrDigit).ShouldBeTrue();
     }
 }

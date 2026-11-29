@@ -2,12 +2,11 @@ using MeydanCleanApi.Template.Application.Abstractions.Storage;
 using MeydanCleanApi.Template.Domain.Exceptions;
 using MeydanCleanApi.Template.Infrastructure.Options.Storage;
 using MeydanCleanApi.Template.Infrastructure.Services.FileStorage.Providers;
-using MeydanCleanApi.Template.Tests.Common;
+using MeydanCleanApi.Template.UnitTests.Common;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.Infrastructure;
+namespace MeydanCleanApi.Template.UnitTests.Infrastructure;
 
 /// <summary>
 /// Covers the signed URLs local storage issues for itself, and the traversal guard behind them.
@@ -68,25 +67,23 @@ public sealed class LocalStorageServiceTests : IDisposable
     [Fact]
     public async Task UploadUrl_PointsAtTheContentEndpointAndCarriesASignature()
     {
-        var url = await CreateService().CreatePresignedUploadUrlAsync(StoredPath);
+        var url = await CreateService().CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken);
 
-        Assert.StartsWith($"{BaseUrl}/{ILocalFileTransferService.ContentPathSegment}/{StoredPath}?", url, StringComparison.Ordinal);
+        url.ShouldStartWith($"{BaseUrl}/{ILocalFileTransferService.ContentPathSegment}/{StoredPath}?");
 
         var (path, expires, signature) = ReadUrl(url);
-        Assert.Equal(StoredPath, path);
-        Assert.NotEmpty(signature);
-        Assert.Equal(
-            new DateTimeOffset(_clock.UtcNow).AddMinutes(15).ToUnixTimeSeconds(),
-            expires);
+        path.ShouldBe(StoredPath);
+        signature.ShouldNotBeEmpty();
+        expires.ShouldBe(new DateTimeOffset(_clock.UtcNow).AddMinutes(15).ToUnixTimeSeconds());
     }
 
     [Fact]
     public async Task IssuedSignature_IsAccepted()
     {
         var service = CreateService();
-        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.True(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature));
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature).ShouldBeTrue();
     }
 
     [Fact]
@@ -95,53 +92,53 @@ public sealed class LocalStorageServiceTests : IDisposable
         // The operation is part of the signed payload for exactly this reason: a URL handed out so a
         // client can write one object must not also let it read that object back.
         var service = CreateService();
-        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.False(service.IsSignatureValid(ILocalFileTransferService.DownloadOperation, path, expires, signature));
+        service.IsSignatureValid(ILocalFileTransferService.DownloadOperation, path, expires, signature).ShouldBeFalse();
     }
 
     [Fact]
     public async Task SignatureForAnotherPath_IsRejected()
     {
         var service = CreateService();
-        var (_, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (_, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.False(service.IsSignatureValid(
-            ILocalFileTransferService.UploadOperation, "temp/somebody-elses-file.txt", expires, signature));
+        service.IsSignatureValid(
+            ILocalFileTransferService.UploadOperation, "temp/somebody-elses-file.txt", expires, signature).ShouldBeFalse();
     }
 
     [Fact]
     public async Task TamperedSignature_IsRejected()
     {
         var service = CreateService();
-        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.False(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature + "x"));
-        Assert.False(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, null));
-        Assert.False(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, string.Empty));
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature + "x").ShouldBeFalse();
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, null).ShouldBeFalse();
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, string.Empty).ShouldBeFalse();
     }
 
     [Fact]
     public async Task ExtendingTheExpiry_DoesNotMakeASignatureValid()
     {
         var service = CreateService();
-        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.False(service.IsSignatureValid(
-            ILocalFileTransferService.UploadOperation, path, expires + 3600, signature));
+        service.IsSignatureValid(
+            ILocalFileTransferService.UploadOperation, path, expires + 3600, signature).ShouldBeFalse();
     }
 
     [Fact]
     public async Task SignatureIsRejectedOnceItsExpiryHasPassed()
     {
         var service = CreateService(expiryMinutes: 15);
-        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath));
+        var (path, expires, signature) = ReadUrl(await service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
 
-        Assert.True(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature));
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature).ShouldBeTrue();
 
         _clock.Advance(TimeSpan.FromMinutes(16));
 
-        Assert.False(service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature));
+        service.IsSignatureValid(ILocalFileTransferService.UploadOperation, path, expires, signature).ShouldBeFalse();
     }
 
     [Fact]
@@ -151,8 +148,8 @@ public sealed class LocalStorageServiceTests : IDisposable
         // overwrite stored objects.
         var service = CreateService(signingKey: null);
 
-        await Assert.ThrowsAsync<ConfigurationMissingException>(
-            () => service.CreatePresignedUploadUrlAsync(StoredPath));
+        await Should.ThrowAsync<ConfigurationMissingException>(
+            () => service.CreatePresignedUploadUrlAsync(StoredPath, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -161,28 +158,28 @@ public sealed class LocalStorageServiceTests : IDisposable
         var service = CreateService();
         var payload = new byte[] { 1, 2, 3, 4, 5 };
 
-        Assert.False(await service.ExistsAsync(StoredPath));
+        (await service.ExistsAsync(StoredPath, TestContext.Current.CancellationToken)).ShouldBeFalse();
 
         using (var source = new MemoryStream(payload))
         {
-            await service.SaveAsync(StoredPath, source);
+            await service.SaveAsync(StoredPath, source, TestContext.Current.CancellationToken);
         }
 
-        Assert.True(await service.ExistsAsync(StoredPath));
+        (await service.ExistsAsync(StoredPath, TestContext.Current.CancellationToken)).ShouldBeTrue();
 
-        var stored = await service.OpenReadAsync(StoredPath);
-        Assert.NotNull(stored);
+        var stored = await service.OpenReadAsync(StoredPath, TestContext.Current.CancellationToken);
+        stored.ShouldNotBeNull();
 
         await using var readable = stored!;
         using var buffer = new MemoryStream();
-        await readable.CopyToAsync(buffer);
-        Assert.Equal(payload, buffer.ToArray());
+        await readable.CopyToAsync(buffer, TestContext.Current.CancellationToken);
+        buffer.ToArray().ShouldBe(payload);
     }
 
     [Fact]
     public async Task ReadingAFileThatIsNotThere_ReturnsNull()
     {
-        Assert.Null(await CreateService().OpenReadAsync("temp/never-written.txt"));
+        (await CreateService().OpenReadAsync("temp/never-written.txt", TestContext.Current.CancellationToken)).ShouldBeNull();
     }
 
     [Fact]
@@ -190,7 +187,7 @@ public sealed class LocalStorageServiceTests : IDisposable
     {
         var service = CreateService();
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Should.ThrowAsync<ForbiddenException>(
             () => service.ExistsAsync("../../etc/passwd"));
     }
 
@@ -201,7 +198,7 @@ public sealed class LocalStorageServiceTests : IDisposable
         // name merely started with it, so a root of ".../uploads" let ".../uploads-evil" through.
         var service = CreateService();
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Should.ThrowAsync<ForbiddenException>(
             () => service.ExistsAsync("../uploads-evil/secret.txt"));
     }
 
@@ -211,10 +208,10 @@ public sealed class LocalStorageServiceTests : IDisposable
         var service = CreateService();
         using var source = new MemoryStream([9]);
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Should.ThrowAsync<ForbiddenException>(
             () => service.SaveAsync("../uploads-evil/planted.txt", source));
 
         var sibling = Path.Combine(Directory.GetParent(_root)!.FullName, "uploads-evil");
-        Assert.False(Directory.Exists(sibling));
+        Directory.Exists(sibling).ShouldBeFalse();
     }
 }

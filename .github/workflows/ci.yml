@@ -57,14 +57,19 @@ jobs:
 
       # No test project exists yet. This step stays green until one is added, then
       # starts running it without any change to this file.
+      # xUnit v3 projects are stand-alone executables run through Microsoft.Testing.Platform.
+      # "dotnet test" drives them through VSTest, which the .NET 10 SDK no longer supports for this
+      # platform and which reports zero tests rather than failing, so each project is run directly.
       - name: Test
         run: |
-          projects=$(find . -name "*Tests*.csproj" -o -name "*.Tests.csproj" | head -1)
-          if [ -n "$projects" ]; then
-            dotnet test MeydanCleanApi.Template.slnx --configuration Release --no-build --verbosity normal
-          else
-            echo "No test project found. Add one and this step runs it automatically."
-          fi
+          failed=0
+          for project in tests/*/*.csproj; do
+            [ -e "$project" ] || continue
+            echo "::group::$(basename "$project" .csproj)"
+            dotnet run --project "$project" --configuration Release --no-build || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
 
   # ---------------------------------------------------------------------------
   # 2. TEMPLATE — does "dotnet new" still produce a project that compiles?

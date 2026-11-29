@@ -24,7 +24,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 # ARG: build-time only. Release turns on compiler optimisations.
 ARG BUILD_CONFIGURATION=Release
 
-WORKDIR /src
+WORKDIR /build
 
 # COPY the .csproj files on their own, before any source code.
 # Docker caches each layer. Source changes far more often than project files, so restoring
@@ -36,19 +36,19 @@ WORKDIR /src
 # TargetFramework in Directory.Build.props. A restore that cannot see them fails on every
 # PackageReference for having no version, and on every project for targeting nothing.
 COPY ["Directory.Build.props", "Directory.Packages.props", "./"]
-COPY ["MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj", "MeydanCleanApi.Template.WebApi/"]
-COPY ["MeydanCleanApi.Template.Application/MeydanCleanApi.Template.Application.csproj", "MeydanCleanApi.Template.Application/"]
-COPY ["MeydanCleanApi.Template.Domain/MeydanCleanApi.Template.Domain.csproj", "MeydanCleanApi.Template.Domain/"]
-COPY ["MeydanCleanApi.Template.Infrastructure/MeydanCleanApi.Template.Infrastructure.csproj", "MeydanCleanApi.Template.Infrastructure/"]
-COPY ["MeydanCleanApi.Template.Persistence/MeydanCleanApi.Template.Persistence.csproj", "MeydanCleanApi.Template.Persistence/"]
+COPY ["src/MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj", "src/MeydanCleanApi.Template.WebApi/"]
+COPY ["src/MeydanCleanApi.Template.Application/MeydanCleanApi.Template.Application.csproj", "src/MeydanCleanApi.Template.Application/"]
+COPY ["src/MeydanCleanApi.Template.Domain/MeydanCleanApi.Template.Domain.csproj", "src/MeydanCleanApi.Template.Domain/"]
+COPY ["src/MeydanCleanApi.Template.Infrastructure/MeydanCleanApi.Template.Infrastructure.csproj", "src/MeydanCleanApi.Template.Infrastructure/"]
+COPY ["src/MeydanCleanApi.Template.Persistence/MeydanCleanApi.Template.Persistence.csproj", "src/MeydanCleanApi.Template.Persistence/"]
 
 # RUN dotnet restore: resolves and downloads every NuGet dependency.
-RUN dotnet restore "MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj"
+RUN dotnet restore "src/MeydanCleanApi.Template.WebApi/MeydanCleanApi.Template.WebApi.csproj"
 
 # COPY the rest of the source. .dockerignore decides what is left out.
 COPY . .
 
-WORKDIR "/src/MeydanCleanApi.Template.WebApi"
+WORKDIR "/build/src/MeydanCleanApi.Template.WebApi"
 
 # RUN dotnet publish: compiles and packages the app for deployment in one step.
 # There is deliberately no separate 'dotnet build' stage. Publish compiles anyway,

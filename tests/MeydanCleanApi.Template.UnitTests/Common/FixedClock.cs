@@ -1,6 +1,6 @@
 using MeydanCleanApi.Template.Application.Abstractions.Clock;
 
-namespace MeydanCleanApi.Template.Tests.Common;
+namespace MeydanCleanApi.Template.UnitTests.Common;
 
 /// <summary>
 /// Clock that stays where it is put, so a test can assert on an expiry without waiting for one.

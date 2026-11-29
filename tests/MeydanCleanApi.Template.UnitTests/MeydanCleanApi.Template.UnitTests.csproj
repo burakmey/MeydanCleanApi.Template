@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- Needed for DefaultHttpContext and the host builder used by the middleware and startup tests. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      No mocking library: every test here builds its subject from real collaborators or a small
+      hand written fake. Add one when a test needs a dependency that cannot be constructed cheaply.
+    -->
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Application\MeydanCleanApi.Template.Application.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Infrastructure\MeydanCleanApi.Template.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Persistence\MeydanCleanApi.Template.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.WebApi\MeydanCleanApi.Template.WebApi.csproj" />
+  </ItemGroup>
+
+</Project>

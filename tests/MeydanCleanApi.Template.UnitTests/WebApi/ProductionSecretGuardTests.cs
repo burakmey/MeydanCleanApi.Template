@@ -1,9 +1,8 @@
 using MeydanCleanApi.Template.WebApi.Configurations.StartupChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.WebApi;
+namespace MeydanCleanApi.Template.UnitTests.WebApi;
 
 /// <summary>
 /// Covers the guard that stops the API starting with a signing key published in this repository.
@@ -43,11 +42,11 @@ public sealed class ProductionSecretGuardTests
     {
         using var host = BuildHost(Environments.Production, Settings(PublishedJwtKey, RealKey, RealKey));
 
-        var exception = Assert.Throws<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
+        var exception = Should.Throw<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
 
         // The message has to name the key, because the operator's next move is to replace it.
-        Assert.Contains("Tokens:Jwt:JwtSecurityKey", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Production", exception.Message, StringComparison.Ordinal);
+        exception.Message.ShouldContain("Tokens:Jwt:JwtSecurityKey");
+        exception.Message.ShouldContain("Production");
     }
 
     [Fact]
@@ -55,9 +54,9 @@ public sealed class ProductionSecretGuardTests
     {
         using var host = BuildHost(Environments.Production, Settings(RealKey, RealKey, PublishedStorageKey));
 
-        var exception = Assert.Throws<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
+        var exception = Should.Throw<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
 
-        Assert.Contains("Storage:Local:SigningKey", exception.Message, StringComparison.Ordinal);
+        exception.Message.ShouldContain("Storage:Local:SigningKey");
     }
 
     [Fact]
@@ -66,11 +65,11 @@ public sealed class ProductionSecretGuardTests
         // Naming one at a time would mean restarting to discover the next.
         using var host = BuildHost(Environments.Production, Settings(PublishedJwtKey, PublishedJwtKey, PublishedStorageKey));
 
-        var exception = Assert.Throws<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
+        var exception = Should.Throw<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
 
-        Assert.Contains("Tokens:Jwt:JwtSecurityKey", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Tokens:Jwt:RefreshSecurityKey", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("Storage:Local:SigningKey", exception.Message, StringComparison.Ordinal);
+        exception.Message.ShouldContain("Tokens:Jwt:JwtSecurityKey");
+        exception.Message.ShouldContain("Tokens:Jwt:RefreshSecurityKey");
+        exception.Message.ShouldContain("Storage:Local:SigningKey");
     }
 
     [Fact]
@@ -87,7 +86,7 @@ public sealed class ProductionSecretGuardTests
         // Anything that is not Development is somewhere other people can reach.
         using var host = BuildHost("Staging", Settings(PublishedJwtKey, RealKey, RealKey));
 
-        Assert.Throws<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
+        Should.Throw<InvalidOperationException>(host.EnsureProductionSecretsAreReal);
     }
 
     [Fact]

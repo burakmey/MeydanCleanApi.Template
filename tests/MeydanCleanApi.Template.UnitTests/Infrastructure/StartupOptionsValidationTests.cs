@@ -5,9 +5,8 @@ using MeydanCleanApi.Template.Infrastructure.Options.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.Infrastructure;
+namespace MeydanCleanApi.Template.UnitTests.Infrastructure;
 
 /// <summary>
 /// Covers the settings Infrastructure refuses to start without. Each of these would otherwise fail
@@ -26,7 +25,7 @@ public sealed class StartupOptionsValidationTests
     {
         using var provider = BuildProvider(new Dictionary<string, string?>());
 
-        Assert.Equal(FileStorageType.Local, provider.GetRequiredService<IOptions<StorageOptions>>().Value.DefaultProvider);
+        provider.GetRequiredService<IOptions<StorageOptions>>().Value.DefaultProvider.ShouldBe(FileStorageType.Local);
     }
 
     [Theory]
@@ -36,7 +35,7 @@ public sealed class StartupOptionsValidationTests
     {
         using var provider = BuildProvider(new Dictionary<string, string?> { ["Storage:DefaultProvider"] = configured });
 
-        Assert.Equal(expected, provider.GetRequiredService<IOptions<StorageOptions>>().Value.DefaultProvider);
+        provider.GetRequiredService<IOptions<StorageOptions>>().Value.DefaultProvider.ShouldBe(expected);
     }
 
     [Theory]
@@ -48,10 +47,10 @@ public sealed class StartupOptionsValidationTests
         // first upload in production into a clear error at boot.
         using var provider = BuildProvider(new Dictionary<string, string?> { ["Storage:DefaultProvider"] = configured });
 
-        var exception = Assert.Throws<OptionsValidationException>(
+        var exception = Should.Throw<OptionsValidationException>(
             () => provider.GetRequiredService<IOptions<StorageOptions>>().Value);
 
-        Assert.Contains(StorageOptions.ValidationMessage, exception.Failures);
+        exception.Failures.ShouldContain(StorageOptions.ValidationMessage);
     }
 
     [Fact]
@@ -61,7 +60,7 @@ public sealed class StartupOptionsValidationTests
         // cookie scoped to no path, which the browser sends back to nothing.
         using var provider = BuildProvider(new Dictionary<string, string?>());
 
-        Assert.Throws<OptionsValidationException>(
+        Should.Throw<OptionsValidationException>(
             () => provider.GetRequiredService<IOptions<RefreshTokenCookieOptions>>().Value);
     }
 }

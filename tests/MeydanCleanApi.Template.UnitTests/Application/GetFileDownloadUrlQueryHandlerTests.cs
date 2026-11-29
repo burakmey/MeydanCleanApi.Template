@@ -10,9 +10,8 @@ using MeydanCleanApi.Template.Domain.Constants;
 using MeydanCleanApi.Template.Domain.Entities.Files;
 using MeydanCleanApi.Template.Domain.Enums;
 using MeydanCleanApi.Template.Domain.Exceptions;
-using Xunit;
 
-namespace MeydanCleanApi.Template.Tests.Application;
+namespace MeydanCleanApi.Template.UnitTests.Application;
 
 /// <summary>
 /// Covers who may obtain a download link. The link is the only thing standing between a caller and
@@ -41,11 +40,11 @@ public sealed class GetFileDownloadUrlQueryHandlerTests
     {
         var file = File($"{FileStorageContainers.Public.Products}/x.png");
 
-        var result = await Handler(file, RoleConstants.Customer).Handle(new GetFileDownloadUrlQuery(file.Id), default);
+        var result = await Handler(file, RoleConstants.Customer).Handle(new GetFileDownloadUrlQuery(file.Id), TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSucceed);
-        Assert.Equal(SignedUrl, result.Data!.Url);
-        Assert.Equal(file.Id, result.Data.FileId);
+        result.IsSucceed.ShouldBeTrue();
+        result.Data!.Url.ShouldBe(SignedUrl);
+        result.Data.FileId.ShouldBe(file.Id);
     }
 
     [Fact]
@@ -53,8 +52,8 @@ public sealed class GetFileDownloadUrlQueryHandlerTests
     {
         var file = File($"{FileStorageContainers.Private.Documents}/x.pdf");
 
-        await Assert.ThrowsAsync<ForbiddenException>(
-            () => Handler(file, RoleConstants.Customer).Handle(new GetFileDownloadUrlQuery(file.Id), default));
+        await Should.ThrowAsync<ForbiddenException>(
+            () => Handler(file, RoleConstants.Customer).Handle(new GetFileDownloadUrlQuery(file.Id), TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -69,9 +68,9 @@ public sealed class GetFileDownloadUrlQueryHandlerTests
     {
         var file = File($"{FileStorageContainers.Private.Documents}/x.pdf");
 
-        var result = await Handler(file, role).Handle(new GetFileDownloadUrlQuery(file.Id), default);
+        var result = await Handler(file, role).Handle(new GetFileDownloadUrlQuery(file.Id), TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSucceed);
+        result.IsSucceed.ShouldBeTrue();
     }
 
     /// <summary>
@@ -82,10 +81,10 @@ public sealed class GetFileDownloadUrlQueryHandlerTests
     {
         var file = File($"{FileStorageContainers.Public.Products}/x.png", FileStatusType.Pending);
 
-        var exception = await Assert.ThrowsAsync<ConflictException>(
-            () => Handler(file, RoleConstants.Admin).Handle(new GetFileDownloadUrlQuery(file.Id), default));
+        var exception = await Should.ThrowAsync<ConflictException>(
+            () => Handler(file, RoleConstants.Admin).Handle(new GetFileDownloadUrlQuery(file.Id), TestContext.Current.CancellationToken));
 
-        Assert.Equal(ErrorCodes.FileNotUploaded, exception.Error.Code);
+        exception.Error.Code.ShouldBe(ErrorCodes.FileNotUploaded);
     }
 
     // -- stubs ---------------------------------------------------------------
