@@ -8,5 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MeydanCleanApi.Template.UnitTests/MeydanCleanApi.Template.UnitTests.csproj" />
+    <Project Path="tests/MeydanCleanApi.Template.ArchitectureTests/MeydanCleanApi.Template.ArchitectureTests.csproj" />
+    <Project Path="tests/MeydanCleanApi.Template.IntegrationTests/MeydanCleanApi.Template.IntegrationTests.csproj" />
   </Folder>
 </Solution>

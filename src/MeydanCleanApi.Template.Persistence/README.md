@@ -286,31 +286,31 @@ Every command needs two flags:
 **Create the first migration**
 
 ```bash
-dotnet ef migrations add InitialCreate --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi
+dotnet ef migrations add InitialCreate --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi
 ```
 
 **Apply pending migrations**
 
 ```bash
-dotnet ef database update --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi
+dotnet ef database update --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi
 ```
 
 **Roll back to a specific migration**
 
 ```bash
-dotnet ef database update TargetMigrationName --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi
+dotnet ef database update TargetMigrationName --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi
 ```
 
 **Remove the last migration, if it has not been applied yet**
 
 ```bash
-dotnet ef migrations remove --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi
+dotnet ef migrations remove --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi
 ```
 
 **Drop the database, for development only**
 
 ```bash
-dotnet ef database drop --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi
+dotnet ef database drop --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi
 ```
 
 ---

@@ -14,8 +14,16 @@ namespace MeydanCleanApi.Template.WebApi;
 /// <summary>
 /// Application entry point: builds the host, checks the database, then wires the HTTP pipeline.
 /// </summary>
-public static class Program
+/// <remarks>
+/// Every member is static, so this would normally be a static class. It is not, because
+/// <c>WebApplicationFactory&lt;TEntryPoint&gt;</c> takes the entry point as a generic argument and C#
+/// does not allow a static class there. Keeping it a plain class is what lets the integration tests
+/// host the real API in memory. The private constructor keeps it from being instantiated anyway.
+/// </remarks>
+public class Program
 {
+    private Program() { }
+
     /// <summary>
     /// Starts the Web API.
     /// </summary>

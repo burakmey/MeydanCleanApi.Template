@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The API under test. Everything else arrives through it. -->
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.WebApi\MeydanCleanApi.Template.WebApi.csproj" />
+  </ItemGroup>
+
+</Project>

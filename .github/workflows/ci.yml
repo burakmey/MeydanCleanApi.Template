@@ -55,8 +55,7 @@ jobs:
       - name: Build
         run: dotnet build MeydanCleanApi.Template.slnx --configuration Release --no-restore -warnaserror
 
-      # No test project exists yet. This step stays green until one is added, then
-      # starts running it without any change to this file.
+      # Every project under tests/ is run, so adding a fourth needs no change here.
       # xUnit v3 projects are stand-alone executables run through Microsoft.Testing.Platform.
       # "dotnet test" drives them through VSTest, which the .NET 10 SDK no longer supports for this
       # platform and which reports zero tests rather than failing, so each project is run directly.
@@ -133,8 +132,10 @@ jobs:
           cd /tmp/scaffold
           fail=0
 
-          for expected in Acme.Shop.Domain Acme.Shop.Application Acme.Shop.Infrastructure \
-                          Acme.Shop.Persistence Acme.Shop.WebApi Acme.Shop.slnx; do
+          for expected in src/Acme.Shop.Domain src/Acme.Shop.Application src/Acme.Shop.Infrastructure \
+                          src/Acme.Shop.Persistence src/Acme.Shop.WebApi \
+                          tests/Acme.Shop.UnitTests tests/Acme.Shop.ArchitectureTests \
+                          tests/Acme.Shop.IntegrationTests Acme.Shop.slnx; do
             [ -e "$expected" ] || { echo "::error::missing from the generated project: $expected"; fail=1; }
           done
 
@@ -145,7 +146,7 @@ jobs:
           fi
 
           # Migrations must come from the new domain model, not be inherited.
-          if [ -d Acme.Shop.Persistence/Migrations ]; then
+          if [ -d src/Acme.Shop.Persistence/Migrations ]; then
             echo "::error::Migrations were copied into the generated project"
             fail=1
           fi

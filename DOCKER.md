@@ -304,7 +304,7 @@ differ.
 `dotnet ef` runs outside Docker, so it reaches the container through port `5433`:
 
 ```bash
-dotnet ef migrations add YourMigrationName --project MeydanCleanApi.Template.Persistence --startup-project MeydanCleanApi.Template.WebApi -- --connection "Host=localhost;Port=5433;Database=meydanclean_db;Username=postgres;Password=postgres"
+dotnet ef migrations add YourMigrationName --project src/MeydanCleanApi.Template.Persistence --startup-project src/MeydanCleanApi.Template.WebApi -- --connection "Host=localhost;Port=5433;Database=meydanclean_db;Username=postgres;Password=postgres"
 ```
 
 `dotnet ef database update` is rarely needed here, because the API applies pending migrations itself

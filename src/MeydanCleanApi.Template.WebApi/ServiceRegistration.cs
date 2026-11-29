@@ -127,7 +127,7 @@ public static class ServiceRegistration
         services.AddApplicationCors(configuration);
 
         // 8. Configure Rate Limiting
-        services.AddApplicationRateLimiting();
+        services.AddApplicationRateLimiting(configuration);
 
         // 9. Configure Swagger/OpenAPI Generator with EndpointsApiExplorer
         services.AddSwaggerDocumentation();
@@ -174,8 +174,15 @@ public static class ServiceRegistration
     /// so remember to add <c>UseForwardedHeaders</c> when running behind a reverse proxy, otherwise
     /// every request looks like it comes from the proxy.
     /// </remarks>
-    private static IServiceCollection AddApplicationRateLimiting(this IServiceCollection services)
+    private static IServiceCollection AddApplicationRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
+        // Read from configuration so a deployment can tighten or loosen them without a rebuild, and
+        // so an automated test can raise them out of its own way. The defaults are the values that
+        // used to be written here.
+        var globalLimit = configuration.GetValue("RateLimiting:GlobalPermitLimit", 100);
+        var authLimit = configuration.GetValue("RateLimiting:AuthPermitLimit", 10);
+        var window = TimeSpan.FromMinutes(configuration.GetValue("RateLimiting:WindowInMinutes", 1));
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -186,8 +193,8 @@ public static class ServiceRegistration
                     partitionKey: ResolveClientKey(context),
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 100,
-                        Window = TimeSpan.FromMinutes(1)
+                        PermitLimit = globalLimit,
+                        Window = window
                     }));
 
             // Stricter limit for login/refresh/external-login: 10 attempts per minute per client.
@@ -196,8 +203,8 @@ public static class ServiceRegistration
                     partitionKey: ResolveClientKey(context),
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 10,
-                        Window = TimeSpan.FromMinutes(1)
+                        PermitLimit = authLimit,
+                        Window = window
                     }));
 
             // Without this a rejected request returns 429 with an empty body, which is the one error in

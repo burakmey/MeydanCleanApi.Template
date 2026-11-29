@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- Reads the built assemblies and asserts on what they reference. -->
+    <PackageReference Include="NetArchTest.eNhancedEdition" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Every layer is referenced so its assembly is loaded and can be inspected. A reference here
+      says nothing about what the layers may reference: that is exactly what these tests check.
+    -->
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Domain\MeydanCleanApi.Template.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Application\MeydanCleanApi.Template.Application.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Infrastructure\MeydanCleanApi.Template.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.Persistence\MeydanCleanApi.Template.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\MeydanCleanApi.Template.WebApi\MeydanCleanApi.Template.WebApi.csproj" />
+  </ItemGroup>
+
+</Project>
