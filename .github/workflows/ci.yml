@@ -40,10 +40,12 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to the commit behind their release tag, not to the tag: a tag can be moved, a
+      # commit cannot. Dependabot (.github/dependabot.yml) moves the SHA and the comment together.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -91,7 +93,7 @@ jobs:
             args: "--IncludeSamples false"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # A project generated from this template keeps this workflow but loses
       # .template.config, so there is nothing to scaffold there. Skipping leaves the
@@ -108,7 +110,7 @@ jobs:
 
       - name: Set up .NET
         if: steps.check.outputs.template == 'true'
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -170,7 +172,7 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # .env is gitignored, so CI creates it the same way a new developer does.
       - name: Create .env from the template
