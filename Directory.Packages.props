@@ -14,6 +14,12 @@
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      A PackageVersion here also wins over the version a package pulls in for itself. That is how a
+      vulnerable transitive package is lifted without referencing it from any project (below:
+      Microsoft.Bcl.Cryptography).
+    -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -22,7 +28,7 @@
       the number in a single property means a patch bump is one edit instead of nine, and a
       half-finished upgrade that leaves two of them behind stops being possible.
     -->
-    <MicrosoftRuntimeVersion>10.0.11</MicrosoftRuntimeVersion>
+    <MicrosoftRuntimeVersion>10.0.16</MicrosoftRuntimeVersion>
   </PropertyGroup>
 
   <ItemGroup Label="Microsoft runtime libraries">
@@ -50,6 +56,11 @@
 
   <ItemGroup Label="Authentication and storage providers">
     <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.22.0" />
+    <!--
+      Not referenced by any project: pins what IdentityModel pulls in. Even IdentityModel 8.25.0 still
+      asks for 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg) and fails the restore.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftRuntimeVersion)" />
     <PackageVersion Include="Supabase" Version="1.6.0" />
   </ItemGroup>
 
