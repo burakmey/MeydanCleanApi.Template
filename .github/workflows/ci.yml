@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
@@ -91,7 +91,7 @@ jobs:
             args: "--IncludeSamples false"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # A project generated from this template keeps this workflow but loses
       # .template.config, so there is nothing to scaffold there. Skipping leaves the
@@ -170,7 +170,7 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # .env is gitignored, so CI creates it the same way a new developer does.
       - name: Create .env from the template
