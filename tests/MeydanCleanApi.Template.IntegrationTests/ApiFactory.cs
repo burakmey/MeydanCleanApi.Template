@@ -1,8 +1,9 @@
 using MeydanCleanApi.Template.Persistence.Contexts;
+using MeydanCleanApi.Template.Persistence.Options;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
 using MeydanCleanApi.Template.WebApi;
 using Testcontainers.PostgreSql;
 
@@ -90,9 +91,24 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Development so Swagger and the sample seeder behave as they do on a developer machine.
         builder.UseEnvironment("Development");
 
+        // Development also loads this machine's user-secrets. A developer's own Supabase, Google or seed
+        // settings would then reach the tests (and call real services), so that source is taken out.
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            var userSecrets = config.Sources
+                .OfType<JsonConfigurationSource>()
+                .Where(source => source.Path == "secrets.json")
+                .ToList();
+
+            foreach (var source in userSecrets)
+            {
+                config.Sources.Remove(source);
+            }
+        });
+
         // These arrive the way they do in Docker and in production: as configuration, overriding
         // whatever appsettings carries. The signing keys are throwaway values for this process only.
-        builder.UseSetting("ConnectionStrings:DefaultConnection", _database.GetConnectionString());
+        builder.UseSetting(DatabaseOptions.ConfigurationKey, _database.GetConnectionString());
         builder.UseSetting("Tokens:Jwt:JwtSecurityKey", "integration-tests-jwt-signing-key-32-chars-min");
         builder.UseSetting("Tokens:Jwt:RefreshSecurityKey", "integration-tests-refresh-signing-key-32-chars");
         builder.UseSetting("Storage:Local:SigningKey", "integration-tests-storage-signing-key-32-chars");

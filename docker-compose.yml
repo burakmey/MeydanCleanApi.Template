@@ -5,24 +5,24 @@
 #   api       ASP.NET Core 10 Web API  built from the Dockerfile next to this file
 #   pgadmin   database browser         optional, only starts with --profile tools
 #
-# Start everything:   docker compose up -d --build
-# Full guide:         DOCKER.md
+#   cp .env.example .env
+#   docker compose up -d --build
+#   http://localhost:5080/health
+#
+# Full guide: DOCKER.md
 #
 # -----------------------------------------------------------------------------
-# HOW TO READ THIS FILE
+# HOW THE SETTINGS GET IN
 # -----------------------------------------------------------------------------
-# Each line under "environment:" looks like this:
+# .env holds the app's own setting names (ConnectionStrings__DefaultConnection,
+# Tokens__Jwt__JwtSecurityKey, ...). "env_file" passes every line into the
+# container as it is: no renaming in this file, so the same lines go into a
+# hosting platform's variables. Two underscores mean one level deeper:
+# Tokens__Jwt__Issuer fills Tokens:Jwt:Issuer.
 #
-#     CONTAINER_VARIABLE: ${ENV_FILE_VARIABLE}
-#     ^ the name the app reads   ^ the name you set in .env
-#
-# The left name is fixed by the app. Two underscores mean "go one level deeper",
-# so Tokens__Jwt__Issuer fills the Tokens:Jwt:Issuer setting. The right name is
-# ours, and you can change it.
-#
-# ":?" means the value is required. Compose stops and tells you which key is
-#      missing, instead of the container failing later for an unclear reason.
-# ":-" means "use this default when the key is not set".
+# The few values under "environment:" below are not settings you choose: they
+# describe this container (its port, where its volume is mounted), so they are
+# the same everywhere and live here instead of in .env.
 #
 # -----------------------------------------------------------------------------
 # WHY POSTGRES RUNS IN A CONTAINER
@@ -30,7 +30,7 @@
 # Compose cannot start a PostgreSQL that is installed on your computer. Starting
 # that one is a Windows command, and a container cannot reach out and run it. So
 # the database runs as a container here. That is why "docker compose up" needs
-# no preparation.
+# no preparation beyond copying .env.example.
 #
 # The two do not fight. This one uses port 5433. A PostgreSQL installed on your
 # computer keeps port 5432. You can run both at the same time.
@@ -41,10 +41,12 @@ services:
   db:
     image: postgres:18-alpine
 
+    # For this local container only, never for a real server. The API reaches it
+    # with ConnectionStrings__DefaultConnection in .env, which repeats them.
     environment:
-      POSTGRES_DB: ${DB_NAME:?DB_NAME missing in .env}
-      POSTGRES_USER: ${DB_USER:?DB_USER missing in .env}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD missing in .env}
+      POSTGRES_DB: meydanclean_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
 
     volumes:
       # Keeps the data when you run "docker compose down".
@@ -57,8 +59,8 @@ services:
 
     ports:
       # Lets you connect from your computer with pgAdmin, DataGrip or dotnet ef.
-      # 5433 by default, so a PostgreSQL installed on your computer keeps 5432.
-      - "${COMPOSE_DB_PORT:-5433}:5432"
+      # 5433, so a PostgreSQL installed on your computer keeps 5432.
+      - "5433:5432"
 
     restart: unless-stopped
 
@@ -66,7 +68,7 @@ services:
     # really accepts connections, so the API never starts too early and fail for
     # a reason that looks like a bug in your code.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d meydanclean_db"]
       interval: 5s
       timeout: 5s
       start_period: 10s
@@ -79,75 +81,21 @@ services:
       context: .
       dockerfile: Dockerfile
 
+    # Required: compose stops if .env is missing instead of starting an API with
+    # no keys. A key missing inside it is caught by the app itself at startup,
+    # which names the key.
+    env_file:
+      - path: .env
+        required: true
+
     environment:
-      # -- Runtime ------------------------------------------------------------
-      ASPNETCORE_ENVIRONMENT: ${API_ENVIRONMENT:-Development}
       # Fixed. The Dockerfile opens port 8080 and the health check below uses it.
       ASPNETCORE_HTTP_PORTS: 8080
-
-      # -- Database -----------------------------------------------------------
-      # "db" is the service name above. Docker turns it into an address.
-      # The port is 5432, the port INSIDE Docker. COMPOSE_DB_PORT is only about
-      # how your computer reaches the database from outside.
-      #
-      # Built from the same DB_ values the database uses, so the two can never
-      # disagree about the password.
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
-
-      # -- JWT signing keys ---------------------------------------------------
-      # Required. The app checks these at startup and stops if one is missing, so
-      # a typo shows up right away instead of creating tokens nothing can read.
-      #
-      # Passed here instead of using appsettings.Development.json, because
-      # .dockerignore keeps that file out of the image on purpose. The container
-      # is set up the same way a real server would be.
-      Tokens__Jwt__JwtSecurityKey: ${API_JWT_ACCESS_KEY:?API_JWT_ACCESS_KEY missing in .env}
-      Tokens__Jwt__RefreshSecurityKey: ${API_JWT_REFRESH_KEY:?API_JWT_REFRESH_KEY missing in .env}
-      Tokens__Jwt__Issuer: ${API_JWT_ISSUER:-MeydanCleanApi}
-      Tokens__Jwt__Audience: ${API_JWT_AUDIENCE:-MeydanCleanApi.Clients}
-      Tokens__Jwt__AccessTokenExpiryMinutes: ${API_JWT_ACCESS_MINUTES:-15}
-      Tokens__Jwt__RefreshTokenExpirationDays: ${API_JWT_REFRESH_DAYS:-7}
-
-      # -- CORS ---------------------------------------------------------------
-      # A list needs one numbered key per item. appsettings.json ships an empty
-      # list, so without these no website in a browser can call the API.
-      CorsOrigins__0: ${API_CORS_ORIGIN_0:-http://localhost:3000}
-      CorsOrigins__1: ${API_CORS_ORIGIN_1:-http://localhost:5173}
-
-      # -- First admin user ---------------------------------------------------
-      # Empty is fine and means "do not create one". The app only creates it when
-      # the users table is completely empty, so restarts never change anything.
-      SeedData__SuperAdminEmail: ${API_SEED_ADMIN_EMAIL:-}
-      SeedData__SuperAdminPassword: ${API_SEED_ADMIN_PASSWORD:-}
-
-      # -- Storage: which provider new uploads go to ---------------------------
-      # Local or Supabase. Files already stored keep the provider they were written to,
-      # so changing this only affects uploads from now on.
-      Storage__DefaultProvider: ${API_STORAGE_PROVIDER:-Local}
-
-      # -- Storage: local disk ------------------------------------------------
-      # This path is inside the container, and the volume below is mounted there.
-      # It is kept out of wwwroot on purpose: files under wwwroot are served to
-      # anyone, with no login check.
+      # Fixed. This path is inside the container, and the uploads volume below is
+      # mounted there. It is kept out of wwwroot on purpose: files under wwwroot
+      # are served to anyone, with no login check.
       Storage__Local__RootDirectory: App_Data/uploads
       Storage__Local__BaseUrl: /api/v1/files
-      # Signs the upload and download URLs the API hands out for local files. There is no
-      # cloud provider to sign them here, so without this key uploads are refused.
-      Storage__Local__SigningKey: ${API_STORAGE_SIGNING_KEY:?API_STORAGE_SIGNING_KEY missing in .env}
-      Storage__Local__UrlExpiryMinutes: ${API_STORAGE_URL_EXPIRY_MINUTES:-15}
-
-      # -- Storage: Supabase (optional) ---------------------------------------
-      # Empty by default. Supabase is only set up when something asks for it, so
-      # empty values do not break local uploads or any other endpoint.
-      Storage__Supabase__Url: ${API_SUPABASE_URL:-}
-      Storage__Supabase__ApiKey: ${API_SUPABASE_API_KEY:-}
-      Storage__Supabase__Bucket: ${API_SUPABASE_BUCKET:-uploads}
-      Storage__Supabase__DownloadUrlExpiryMinute: ${API_SUPABASE_URL_EXPIRY_MINUTES:-60}
-
-      # -- Google sign-in (optional) ------------------------------------------
-      # Empty means Google sign-in is never set up. Email and password login
-      # still works normally.
-      Authentication__Google__ClientId: ${API_GOOGLE_CLIENT_ID:-}
 
     volumes:
       # Uploaded files live here. Without this volume, "docker compose down"
@@ -162,7 +110,7 @@ services:
       # Keys ASP.NET Core uses to protect small pieces of data.
       #
       # This template does not use them yet. Login uses JWT, which is signed with
-      # the Tokens__Jwt__ keys above and does not depend on these at all.
+      # the Tokens__Jwt__ keys in .env and does not depend on these at all.
       #
       # They start to matter as soon as you add password reset, email confirmation,
       # two-factor codes, cookie login or antiforgery. Those features encrypt their
@@ -173,7 +121,7 @@ services:
       - dpkeys:/home/app/.aspnet/DataProtection-Keys
 
     ports:
-      - "${COMPOSE_API_PORT:-5080}:8080"
+      - "5080:8080"
 
     depends_on:
       db:
@@ -207,8 +155,8 @@ services:
     profiles: ["tools"]
 
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin}
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: pgadmin
       # Skips the extra password question at every login. Fine here, because
       # nobody outside your computer can reach this.
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
@@ -217,7 +165,7 @@ services:
       - pgadmin:/var/lib/pgadmin
 
     ports:
-      - "${COMPOSE_PGADMIN_PORT:-5050}:80"
+      - "5050:80"
 
     depends_on:
       db:
@@ -230,7 +178,7 @@ volumes:
   pgdata:
   # Uploaded files, kept outside the container for the same reason.
   uploads:
-  # Cookie protection keys, so logins keep working after the container is replaced.
+  # Data protection keys, so tokens those features issue survive a replaced container.
   dpkeys:
   # pgAdmin's saved settings.
   pgadmin:

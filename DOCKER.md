@@ -314,8 +314,10 @@ at startup.
 
 ## Settings
 
-Every setting reaches the container as an environment variable. `.env.example` documents all of them
-and is the file to read.
+Every setting reaches the container as an environment variable. `.env` holds them under the app's own
+names, and `env_file` in `docker-compose.yml` passes every line in as it is, so the same lines go into a
+hosting platform's variables. `.env.example` documents all of them and is the file to read; its keys
+are those of `secrets.example.json` (the same settings for `dotnet run`) plus `ASPNETCORE_ENVIRONMENT`.
 
 The naming rule is mechanical — two underscores mean one level deeper:
 
@@ -329,8 +331,8 @@ The naming rule is mechanical — two underscores mean one level deeper:
 the way a deployed server would be. A missing setting therefore fails here first, not after
 deployment.
 
-`API_JWT_ACCESS_KEY` and `API_JWT_REFRESH_KEY` are required, and Compose refuses to start without
-them. Both need at least 32 characters:
+`Tokens__Jwt__JwtSecurityKey` and `Tokens__Jwt__RefreshSecurityKey` are required: without them the API
+stops at startup and names the missing key. Both need at least 32 characters:
 
 ```bash
 openssl rand -base64 48
@@ -375,8 +377,9 @@ way to reach a file is through `/api/v1/files`, which checks permission first. P
 
 ### Using Supabase instead
 
-Filling in `API_SUPABASE_URL` and `API_SUPABASE_API_KEY` in `.env`, then running
-`docker compose up -d`, switches storage to a Supabase bucket. Files then live in the cloud rather
+Setting `Storage__DefaultProvider=Supabase` and filling in `Storage__Supabase__Url` and
+`Storage__Supabase__ApiKey` in `.env`, then running `docker compose up -d`, sends new uploads to a
+Supabase bucket. Files then live in the cloud rather
 than on disk, and the `<project>_uploads` volume is no longer used.
 
 ---
@@ -417,8 +420,8 @@ This fixes it, at the cost of the data:
 docker compose down -v && docker compose up -d
 ```
 
-**A port is already in use.** Change `COMPOSE_API_PORT`, `COMPOSE_DB_PORT` or
-`COMPOSE_PGADMIN_PORT` in `.env`, then run `docker compose up -d` again.
+**A port is already in use.** Change the left-hand number of that service's `ports:` line in
+`docker-compose.yml` (5080, 5433 or 5050), then run `docker compose up -d` again.
 
 **Uploading a file fails with a permission error.** The app runs as a non-root user, and an old
 volume can carry the wrong owner. Removing that volume deletes uploaded files only, not the database:

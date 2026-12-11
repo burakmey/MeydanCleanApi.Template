@@ -275,7 +275,9 @@ while the API reports itself healthy.
 
 `DesignTimeDbContextFactory` lets the EF Core CLI build a `DbContext` without running the API. It
 walks up to the WebApi folder, reads the configuration files and environment variables, and resolves
-`ConnectionStrings:DefaultConnection`.
+`ConnectionStrings:DefaultConnection` through `DatabaseOptions`. `appsettings.Development.json` holds only a
+placeholder for it: enough for `migrations add`, which never connects. `database update` connects, so it
+needs the real string as an environment variable (`ConnectionStrings__DefaultConnection`).
 
 Every command needs two flags:
 

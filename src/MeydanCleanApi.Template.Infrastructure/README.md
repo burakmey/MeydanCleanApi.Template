@@ -302,17 +302,16 @@ live in the **Application** project next to the marker classes they are named af
 
 ## Configuration
 
-Non-secret values live in `appsettings.json`. Secrets do not. Set them with `dotnet user-secrets` in
-development and environment variables in production, using `__` for nesting
-(`Tokens__Jwt__JwtSecurityKey`). The keys below ship empty on purpose, and startup fails with a clear
-message when a required one is still empty or still holds a placeholder.
+Defaults that hold everywhere live in `appsettings.json`, below. Secrets and per-environment values do
+not: they are listed in `secrets.example.json` (set them with `dotnet user-secrets` in development) and
+`.env.example` (environment variables in Docker and production, using `__` for nesting, as in
+`Tokens__Jwt__JwtSecurityKey`). Startup fails with a clear message when a required one is missing or
+still holds a published placeholder.
 
 ```json
 {
   "Tokens": {
     "Jwt": {
-      "JwtSecurityKey": "",
-      "RefreshSecurityKey": "",
       "Issuer": "MeydanCleanApi.Template",
       "Audience": "MeydanCleanApi.Template.Clients",
       "AccessTokenExpiryMinutes": 15,
@@ -321,7 +320,6 @@ message when a required one is still empty or still holds a placeholder.
   },
   "Authentication": {
     "Google": {
-      "ClientId": "",
       "Issuer": "https://accounts.google.com",
       "MetaData": "https://accounts.google.com/.well-known/openid-configuration"
     }
@@ -331,12 +329,9 @@ message when a required one is still empty or still holds a placeholder.
     "Local": {
       "RootDirectory": "App_Data/uploads",
       "BaseUrl": "/api/v1/files",
-      "SigningKey": "",
       "UrlExpiryMinutes": 15
     },
     "Supabase": {
-      "Url": "",
-      "ApiKey": "",
       "Bucket": "uploads",
       "DownloadUrlExpiryMinute": 60
     }

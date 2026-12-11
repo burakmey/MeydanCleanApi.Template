@@ -1,6 +1,6 @@
 using MeydanCleanApi.Template.Application.Abstractions.Clock;
-using MeydanCleanApi.Template.Domain.Exceptions;
 using MeydanCleanApi.Template.Persistence.Contexts;
+using MeydanCleanApi.Template.Persistence.Options;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 
@@ -30,12 +30,7 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<App
             .AddEnvironmentVariables()
             .Build();
 
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw ConfigurationMissingException.ForSection("ConnectionStrings", "DefaultConnection");
-        }
+        var connectionString = DatabaseOptions.ReadConnectionString(configuration);
 
         var builder = new DbContextOptionsBuilder<ApplicationDbContext>();
         builder.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));

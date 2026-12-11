@@ -1,7 +1,7 @@
 using MeydanCleanApi.Template.Application.Abstractions.Auth;
 using MeydanCleanApi.Template.Application.Abstractions.Repositories;
-using MeydanCleanApi.Template.Domain.Exceptions;
 using MeydanCleanApi.Template.Persistence.Contexts;
+using MeydanCleanApi.Template.Persistence.Options;
 using MeydanCleanApi.Template.Persistence.Repositories;
 using MeydanCleanApi.Template.Persistence.Services;
 using Microsoft.AspNetCore.Identity;
@@ -26,12 +26,7 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw ConfigurationMissingException.ForSection("ConnectionStrings", "DefaultConnection");
-        }
+        var connectionString = DatabaseOptions.ReadConnectionString(configuration);
 
         // 1. Configure EF Core DbContext with PostgreSQL
         services.AddDbContext<ApplicationDbContext>(options =>

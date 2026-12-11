@@ -32,8 +32,8 @@ MeydanCleanApi.Template.WebApi/
 │   └── GlobalExceptionHandler.cs
 ├── Properties/           launchSettings.json
 ├── wwwroot/              Public static files. Uploads are deliberately NOT here.
-├── appsettings.json                Every key the API reads, secrets left empty
-├── appsettings.Development.json    Non-secret local overrides
+├── appsettings.json                Defaults that hold everywhere; no secret, no per-environment value
+├── appsettings.Development.json    Development logging and a placeholder connection string for dotnet ef
 ├── GlobalUsings.cs
 ├── Program.cs
 └── ServiceRegistration.cs
@@ -262,12 +262,16 @@ Two different things live in configuration, and they are kept apart on purpose.
 
 | File | Loaded by the app | In git | In the Docker image | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| `appsettings.json` | always | yes | yes | The full schema. Every key the solution reads, with secrets as `""` |
-| `appsettings.Development.json` | only when `ASPNETCORE_ENVIRONMENT=Development` | yes | **no** | Non-secret local overrides so the project runs straight after clone |
+| `appsettings.json` | always | yes | yes | Defaults that hold in every environment. No secret and no per-environment value |
+| `appsettings.Development.json` | only when `ASPNETCORE_ENVIRONMENT=Development` | yes | **no** | Development logging, plus a placeholder connection string so `dotnet ef migrations add` can build the model |
 | `appsettings.Production.json` | when environment is Production | **no, gitignored** | no | Only for hosts that cannot supply environment variables |
 
 JSON has no comment syntax, so none of these files carry explanatory keys. Everything they used to
 say is written here instead.
+
+The secrets and the values that differ per environment are in none of them. Two committed examples
+list those under the same keys: `secrets.example.json` for `dotnet run` (user-secrets) and
+`.env.example` for Docker, which adds only `ASPNETCORE_ENVIRONMENT`.
 
 ### Precedence, lowest to highest
 
@@ -288,7 +292,7 @@ have no record; they are read from `IConfiguration` at the call site.
 
 | Configuration key | Options record | Environment variable |
 | :--- | :--- | :--- |
-| `ConnectionStrings:DefaultConnection` | read directly, `GetConnectionString` | `ConnectionStrings__DefaultConnection` |
+| `ConnectionStrings:DefaultConnection` | `DatabaseOptions` (read with `ReadConnectionString`, not bound) | `ConnectionStrings__DefaultConnection` |
 | `Tokens:Jwt:JwtSecurityKey` | `JwtOptions` | `Tokens__Jwt__JwtSecurityKey` |
 | `Tokens:Jwt:RefreshSecurityKey` | `JwtOptions` | `Tokens__Jwt__RefreshSecurityKey` |
 | `Tokens:Jwt:Issuer` | `JwtOptions` | `Tokens__Jwt__Issuer` |
@@ -299,7 +303,10 @@ have no record; they are read from `IConfiguration` at the call site.
 | `Authentication:Google:Issuer` | `GoogleOptions` | `Authentication__Google__Issuer` |
 | `Authentication:Google:MetaData` | `GoogleOptions` | `Authentication__Google__MetaData` |
 | `Storage:Local:RootDirectory` | `LocalStorageOptions` | `Storage__Local__RootDirectory` |
+| `Storage:DefaultProvider` | `StorageOptions` | `Storage__DefaultProvider` |
 | `Storage:Local:BaseUrl` | `LocalStorageOptions` | `Storage__Local__BaseUrl` |
+| `Storage:Local:SigningKey` | `LocalStorageOptions` | `Storage__Local__SigningKey` |
+| `Storage:Local:UrlExpiryMinutes` | `LocalStorageOptions` | `Storage__Local__UrlExpiryMinutes` |
 | `Storage:Supabase:Url` | `SupabaseOptions` | `Storage__Supabase__Url` |
 | `Storage:Supabase:ApiKey` | `SupabaseOptions` | `Storage__Supabase__ApiKey` |
 | `Storage:Supabase:Bucket` | `SupabaseOptions` | `Storage__Supabase__Bucket` |
@@ -313,8 +320,8 @@ The rule for the environment variable column is mechanical: replace every `:` wi
 configuration array is indexed by position, which is why `CorsOrigins` needs one numbered key per
 origin.
 
-The four options records live in `Infrastructure/Options/`, each exposing a `SectionName` so binding
-never uses a loose string. Values required for the app to run are validated once at startup with
+The options records live in `Infrastructure/Options/`, and `DatabaseOptions` in `Persistence/Options/`,
+each exposing a `SectionName` so binding never uses a loose string. Values required for the app to run are validated once at startup with
 `ValidateOnStart`, so a missing signing key stops the app immediately rather than producing tokens
 nothing can verify.
 
@@ -325,19 +332,28 @@ nothing can verify.
 | `ConnectionStrings:DefaultConnection` | **yes** | contains the database password |
 | `Tokens:Jwt:JwtSecurityKey` | **yes** | 32 characters minimum. A short key can be forged |
 | `Tokens:Jwt:RefreshSecurityKey` | **yes** | 32 characters minimum, and different from the one above |
+| `Storage:Local:SigningKey` | **yes** | 32 characters minimum. Signs the upload and download links for local files |
 | `Storage:Supabase:ApiKey` | **yes** | service key, grants full bucket access |
 | `SeedData:SuperAdminPassword` | **yes** | only read on first run, against an empty users table |
 | `Authentication:Google:ClientId` | no | public by design, but environment specific |
 | everything else | no | safe to commit |
 
-`appsettings.Development.json` does hold two JWT keys. They are throwaway strings that exist so the
-project runs immediately after clone, they are marked as development-only, and they must never be
-reused anywhere else. Every other secret is absent from git entirely.
+No secret is in `appsettings*.json`. The examples hold throwaway signing keys so a copied example runs
+at once; they are public, so the API refuses to start outside Development while any of them is still
+configured, and names the key.
 
 ### Supplying secrets locally
 
 `dotnet user-secrets` stores values in the Windows user profile, outside the repository, so nothing
-typed here can be committed. Run from the `*.WebApi` folder:
+typed here can be committed. Load the whole example at once from the repository root (in Windows
+PowerShell through `cmd`, whose pipe adds no byte-order mark), then put your own password in the
+connection string:
+
+```powershell
+cmd /c "type secrets.example.json | dotnet user-secrets set --project src\MeydanCleanApi.Template.WebApi"
+```
+
+Or set keys one by one from the `*.WebApi` folder:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=meydanclean_db;Username=postgres;Password=YOUR_PASSWORD"
@@ -376,8 +392,9 @@ deliberate: the same file cannot leak into a deployed image.
 holds `appsettings.json` and nothing else. Every real value arrives as an environment variable, which
 is exactly how a deployed server behaves — a missing setting therefore fails locally first.
 
-`.env` in the repository root holds them, and `docker-compose.yml` maps each one to the container
-name from the table above. `.env` is gitignored; `.env.example` is the committed template.
+`.env` in the repository root holds them under the environment variable names from the table above,
+and `env_file` in `docker-compose.yml` passes every line in unchanged, so the same lines work on a
+hosting platform. `.env` is gitignored; `.env.example` is the committed template.
 
 ```bash
 cp .env.example .env

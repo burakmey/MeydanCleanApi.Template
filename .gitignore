@@ -367,8 +367,8 @@ App_Data/
 # ── Environment-specific settings ────────────────────────────────────────────
 #
 # appsettings.json and appsettings.Development.json ARE committed on purpose: they hold the
-# shape of the configuration and safe defaults, so a fresh clone runs without hunting for keys.
-# Neither may contain a real secret.
+# defaults that are the same everywhere. Neither holds a secret or a per-environment value;
+# secrets.example.json and .env.example list those.
 #
 # The files below are different. They are the ones people create from the .example templates
 # and fill with live credentials, so they must never reach a commit. Production does not need

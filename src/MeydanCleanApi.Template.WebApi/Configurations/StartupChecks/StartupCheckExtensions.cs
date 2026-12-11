@@ -1,4 +1,5 @@
 using MeydanCleanApi.Template.Persistence.Contexts;
+using MeydanCleanApi.Template.Persistence.Options;
 using Microsoft.EntityFrameworkCore;
 
 namespace MeydanCleanApi.Template.WebApi.Configurations.StartupChecks;
@@ -9,10 +10,10 @@ namespace MeydanCleanApi.Template.WebApi.Configurations.StartupChecks;
 public static class StartupCheckExtensions
 {
     /// <summary>
-    /// Placeholder secrets that ship in this repository so a fresh clone runs without any setup.
+    /// Placeholder secrets published in this repository's examples, so a copied example runs at once.
     /// </summary>
     /// <remarks>
-    /// These live in <c>appsettings.Development.json</c> and <c>.env.example</c>, which means they are
+    /// These live in <c>secrets.example.json</c> and <c>.env.example</c>, which means they are
     /// public: anybody with the repository can sign a token with them. That is fine on a laptop and
     /// unacceptable anywhere else, so <see cref="EnsureProductionSecretsAreReal"/> refuses to
     /// start when one of them is still in place outside Development.
@@ -110,7 +111,7 @@ public static class StartupCheckExtensions
         {
             throw new InvalidOperationException(
                 "Cannot connect to the database. Check that PostgreSQL is running and that " +
-                "ConnectionStrings:DefaultConnection points at it.");
+                $"{DatabaseOptions.ConfigurationKey} points at it.");
         }
 
         logger.LogInformation("Database connection successful.");

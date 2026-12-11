@@ -117,12 +117,26 @@ Cloning this repository and renaming the projects by hand works too.
 
 ### 2. Supply the settings
 
-`appsettings.Development.json` and `.env.example` carry throwaway signing keys so a clone runs
-straight away. They are in the repository, which means they are public, so the API refuses to start
-outside Development while any of them is still configured and names the key at fault.
+No secret is in `appsettings*.json`. `secrets.example.json` (for `dotnet run`) and `.env.example`
+(for Docker) list every per-environment setting under the same names, with throwaway signing keys so
+a copied example runs straight away. Those keys are public, so the API refuses to start outside
+Development while any of them is still configured and names the key at fault.
 
-Nothing else is committed. Run these from the `*.WebApi` folder; they are stored outside the
-repository, so nothing typed here can be committed by accident:
+For `dotnet run`, load the example into user-secrets in one go (from the repository root), then put
+your own database password in its connection string. User-secrets are stored outside the repository,
+so nothing typed here can be committed by accident:
+
+```bash
+cat secrets.example.json | dotnet user-secrets set --project src/MeydanCleanApi.Template.WebApi
+```
+
+In Windows PowerShell, through `cmd`: PowerShell's own pipe adds a byte-order mark the tool cannot read.
+
+```powershell
+cmd /c "type secrets.example.json | dotnet user-secrets set --project src\MeydanCleanApi.Template.WebApi"
+```
+
+Or set the keys one by one from the `*.WebApi` folder:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=meydanclean_db;Username=postgres;Password=YOUR_PASSWORD"
